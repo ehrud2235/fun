@@ -1,11 +1,11 @@
 import rateLimit from '@fastify/rate-limit';
 import fastifyStatic from '@fastify/static';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyServerOptions } from 'fastify';
 import { existsSync } from 'node:fs';
 import { ZodError, z } from 'zod';
 import type { Engine } from '../core/engine';
 import { ModelError } from '../core/ModelGateway';
-import type { ErrorCode } from '../core/types';
+import { ProfileRequestSchema, ReplyRequestSchema, type ErrorCode } from '../core/types';
 
 const HTTP_STATUS: Record<ErrorCode, number> = {
   auth: 502,
@@ -32,9 +32,18 @@ export interface AppOptions {
   engine: Engine;
   /** 빌드한 화면이 있는 폴더. 없으면 API 만 연다. */
   webRoot?: string;
-  logger?: boolean;
+  logger?: FastifyServerOptions['logger'];
   /** 한 사람이 1분에 부를 수 있는 횟수. API 비용이 새는 것을 막는다. */
   requestsPerMinute?: number;
+}
+
+/** 보던 사람이 창을 닫으면 LLM 호출도 멈춘다 */
+function whileConnected(reply: FastifyReply): AbortSignal {
+  const controller = new AbortController();
+  reply.raw.on('close', () => {
+    if (!reply.raw.writableFinished) controller.abort();
+  });
+  return controller.signal;
 }
 
 /** 서버는 대화를 저장하지도, 로그에 남기지도 않는다. 받은 요청을 엔진에 넘기고 잊는다. */
@@ -42,7 +51,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const { engine } = options;
   const app = Fastify({ logger: options.logger ?? false, bodyLimit: 2 * 1024 * 1024 });
 
-  app.addHook('onSend', async (_request, reply) => {
+  app.addHook('onSend', async (request, reply) => {
+    if (request.url.startsWith('/api')) reply.header('cache-control', 'no-store');
     reply.header('content-security-policy', CSP);
     reply.header('x-content-type-options', 'nosniff');
     reply.header('referrer-policy', 'no-referrer');
@@ -64,6 +74,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   await app.register(async (api) => {
     await api.register(rateLimit, { max: options.requestsPerMinute ?? 60, timeWindow: '1 minute' });
     api.get('/status', { config: { rateLimit: false } }, () => engine.status());
+    api.post('/training/reply', (request, reply) => engine.reply(ReplyRequestSchema.parse(request.body), whileConnected(reply)));
+    api.post('/persona/profile', (request, reply) => engine.profile(ProfileRequestSchema.parse(request.body), whileConnected(reply)));
   }, { prefix: '/api' });
 
   if (options.webRoot && existsSync(options.webRoot)) await app.register(fastifyStatic, { root: options.webRoot });

@@ -8,7 +8,7 @@
 
 | 저장소 | 항목 | 주요 필드 |
 |---|---|---|
-| `personas` | `Persona` | 이름, 소개, 출처(내 AI·예시·받은 AI), 대화, 붙여 넣은 자료, 지시, 집계, 프로필, 지참물, 지난 지참물 이름 |
+| `personas` | `Persona` | 이름, 소개, 출처(내 AI·예시·받은 AI), 대화, 붙여 넣은 자료, 지시, 프로필, 지참물, 지난 지참물 이름 |
 | `battles` | `BattleRecord` | 모드, 주제, 양쪽 카드, 이번 판 지참물, 대사, 라운드 집계, 판정, 인상적인 장면, 내 투표, 도장, 설문 |
 
 ## 관계
@@ -16,7 +16,7 @@
 ```
 Persona ──< ChatMessage / Material / Directive     (원본: 기기 밖으로 공유되지 않음)
    │
-   ├── Fingerprint      코드가 센 횟수
+   ├── Fingerprint      코드가 센 횟수. 저장하지 않고 볼 때마다 다시 센다
    ├── PersonaProfile   LLM 이 해석한 성향 + 사용자가 고친 항목(locks)
    └── Signature        대표 지참물. anchorTraitId 로 프로필의 특징 하나에 묶인다
          │

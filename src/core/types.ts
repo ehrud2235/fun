@@ -126,6 +126,8 @@ export const PersonaProfileSchema = z.object({
   traits: z.array(TraitSchema).max(12),
   /** 사용자가 고친 항목. 다시 뽑아도 바뀌지 않는다. 예: "headline", "trait:<id>" */
   locks: z.array(z.string().max(60)).max(40),
+  /** 사용자가 지운 특징의 이름. 다시 뽑을 때 되살아나지 않게 한다. */
+  dropped: z.array(z.string().max(60)).max(20),
   provenance: ProvenanceSchema,
 });
 export type PersonaProfile = z.infer<typeof PersonaProfileSchema>;
@@ -184,7 +186,6 @@ export interface Persona {
   messages: ChatMessage[];
   materials: Material[];
   directives: Directive[];
-  fingerprint?: Fingerprint;
   profile?: PersonaProfile;
   signature?: Signature;
   /** 다시 만들 때 피해야 할 이전 상징물 이름 */
@@ -302,6 +303,50 @@ export type BattleEvent =
   | { type: 'highlights'; highlights: Highlight[] }
   | { type: 'done' }
   | { type: 'error'; code: ErrorCode; message: string };
+
+/* ---------- 사람의 반응 ---------- */
+
+/** 지참물과 대사에 찍는 도장 */
+export const REACTIONS = { laugh: '웃김', wow: '놀람', share: '보여주고 싶음', dull: '심심함' } as const;
+export type Reaction = keyof typeof REACTIONS;
+
+/** 대결 뒤에 묻는 네 가지 (지시서 13장 User Experience) */
+export const SURVEY = {
+  interest: '지참물을 보고 흥미가 생겼나요?',
+  understand: '이 AI들이 어떤 AI인지 알겠나요?',
+  curious: '다른 AI도 보고 싶나요?',
+  again: '친구에게 보여 주거나 다시 붙여 보고 싶나요?',
+} as const;
+export type SurveyId = keyof typeof SURVEY;
+export const ANSWERS = { yes: '네', unsure: '글쎄요', no: '아니요' } as const;
+export type Answer = keyof typeof ANSWERS;
+
+/** 대결 한 판의 기록 */
+export interface BattleRecord {
+  id: string;
+  mode: BattleMode;
+  topic: string;
+  a: FighterCard;
+  b: FighterCard;
+  avoid: BattleRequest['avoid'];
+  startedAt: string;
+  /** stopped: 오류나 사용자가 멈춰서 끊김. 이어서 할 수 있다. */
+  status: 'running' | 'stopped' | 'done';
+  problem?: { code: ErrorCode; message: string };
+  items: Partial<Record<Side, Manifestation>>;
+  turns: Turn[];
+  tallies: Tally[];
+  /** null 이면 심판 없이 끝난 대결 */
+  verdict: Verdict | null;
+  /** 심판이 없는 이유 */
+  verdictNote?: string;
+  highlights: Highlight[];
+  /** 심판 판정과 따로 두는 사람의 반응 */
+  vote?: Side;
+  /** 열쇠는 Turn.id 또는 'item-a', 'item-b' */
+  reactions: Record<string, Reaction[]>;
+  survey: Partial<Record<SurveyId, Answer>>;
+}
 
 /* ---------- 요청 ---------- */
 

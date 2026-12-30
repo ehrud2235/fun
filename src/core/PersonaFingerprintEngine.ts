@@ -131,7 +131,10 @@ function collect(list: readonly string[]): Signal[] {
   if (level.register !== 'mixed') {
     found.push({ id: `level:${level.register}`, category: 'tone', label: LEVEL_LABEL[level.register], count: level.count, total: level.total, strength: 0.15 });
   }
-  return [...found, ...openers(list), ...phrases(list), ...lengthSignal(list)]
+  const repeated = phrases(list);
+  // ‘결론은 반대’를 되풀이한다면 ‘결론은’으로 시작한다는 말은 덧붙이지 않는다
+  const starts = openers(list).filter((o) => !repeated.some((p) => p.word!.startsWith(`${o.word} `) && p.count >= o.count));
+  return [...found, ...starts, ...repeated, ...lengthSignal(list)]
     .filter((s) => s.strength > 0)
     .sort((a, b) => b.strength - a.strength || b.count - a.count);
 }
@@ -146,15 +149,18 @@ export const PersonaFingerprintEngine = {
     const user = lines.filter((l) => l.role === 'user');
     const aiSentences = ai.flatMap((l) => sentences(l.text));
     const userSentences = user.flatMap((l) => sentences(l.text));
+    const topics = topicWords([...user.map((l) => l.text), ...ai.map((l) => l.text)]).filter((t) => t.count >= 2);
+    // ‘라면은’으로 시작하는 문장이 많은 것은 버릇이 아니라 화제다
+    const habits = (list: readonly string[]) => collect(list).filter((s) => !s.id.startsWith('opener:') || !topics.some((t) => s.word!.startsWith(t.word)));
     return {
       aiMessages: ai.length,
       userMessages: user.length,
       aiSentences: aiSentences.length,
       userSentences: userSentences.length,
       register: dominantLevel(aiSentences).register,
-      signals: collect(aiSentences).slice(0, 10),
-      userSignals: collect(userSentences).slice(0, 6),
-      topics: topicWords([...user.map((l) => l.text), ...ai.map((l) => l.text)]).filter((t) => t.count >= 2),
+      signals: habits(aiSentences).slice(0, 10),
+      userSignals: habits(userSentences).slice(0, 6),
+      topics,
     };
   },
 

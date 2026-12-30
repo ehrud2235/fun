@@ -8,16 +8,16 @@
 
 | ID | 요구사항 | 출처 | 코드 | 테스트 | 상태 |
 |---|---|---|---|---|---|
-| R-PER-01 | 이름과 소개만으로 AI를 만든다. 성격 유형을 고르게 하지 않는다 | 5, 17 | PersonaService | | 예정 |
-| R-PER-02 | AI가 지금까지의 대화와 지시, 피드백에 맞춰 대답한다 | 5, 9 | TrainingService | | 예정 |
-| R-PER-03 | 좋아요·별로예요와 지시가 이후 대화와 프로필에 반영된다 | 4, 13 | TrainingService, PersonaService | | 예정 |
-| R-PER-04 | 열 가지 특징을 뽑는다 | 5 | PersonaFingerprintEngine, PersonaService | | 예정 |
-| R-PER-05 | 특징마다 근거를 보여 준다 | 13 | PersonaService | | 예정 |
-| R-PER-06 | 사용자가 성향을 확인하고 고친다. 고친 항목은 유지된다 | 5 | PersonaService | | 예정 |
-| R-PER-07 | 서비스 안의 대화와 사용자가 직접 넣고 승인한 자료만 쓴다 | 5, 11 | TrainingService | | 예정 |
-| R-PER-08 | 심리 유형을 진단하지 않는다 | 5, 11 | safety | | 예정 |
-| R-PER-09 | AI를 저장하고 고치고 지운다 | 12 | SaveService | | 예정 |
-| R-PER-10 | 서로 다른 대화로 만든 AI가 구별된다 | 13 | PersonaFingerprintEngine | | 예정 |
+| R-PER-01 | 이름과 소개만으로 AI를 만든다. 성격 유형을 고르게 하지 않는다 | 5, 17 | src/core/PersonaService.ts, src/client/pages/NewPersona.tsx | T-PER-01 | 완료 |
+| R-PER-02 | AI가 지금까지의 대화와 지시, 피드백에 맞춰 대답한다 | 5, 9 | src/core/TrainingService.ts, src/core/prompts.ts | T-TRN-01, T-SRV-01 | 완료 |
+| R-PER-03 | 좋아요·별로예요와 지시가 이후 대화와 프로필에 반영된다 | 4, 13 | src/core/TrainingService.ts, src/core/prompts.ts, src/core/PersonaService.ts | T-TRN-01, T-TRN-02, T-PER-02 | 완료 |
+| R-PER-04 | 열 가지 특징을 뽑는다 | 5 | src/core/PersonaFingerprintEngine.ts, src/core/PersonaService.ts, src/core/text.ts | T-FPR-01, T-FPR-03, T-FPR-04, T-PER-02, T-TXT-01, T-TXT-02, T-TXT-03, T-TXT-04, T-TXT-06 | 완료 |
+| R-PER-05 | 특징마다 근거를 보여 준다 | 13 | src/core/PersonaService.ts, src/client/pages/Profile.tsx | T-FPR-01, T-PER-02 | 완료 |
+| R-PER-06 | 사용자가 성향을 확인하고 고친다. 고친 항목은 유지된다 | 5 | src/core/PersonaService.ts, src/client/pages/Profile.tsx | T-PER-04, T-PER-05 | 완료 |
+| R-PER-07 | 서비스 안의 대화와 사용자가 직접 넣고 승인한 자료만 쓴다 | 5, 11 | src/core/TrainingService.ts, src/client/pages/Training.tsx | T-TRN-03, T-PER-07, T-SAF-01 | 완료 |
+| R-PER-08 | 심리 유형을 진단하지 않는다 | 5, 11 | src/core/safety.ts, src/core/PersonaService.ts, src/core/prompts.ts | T-PER-03 | 완료 |
+| R-PER-09 | AI를 저장하고 고치고 지운다 | 12 | src/client/SaveService.ts, src/client/store.ts | T-SAV-01, T-SAV-02 | 완료 |
+| R-PER-10 | 서로 다른 대화로 만든 AI가 구별된다 | 13 | src/core/PersonaFingerprintEngine.ts, src/core/PersonaService.ts | T-FPR-02, T-PER-06 | 완료 |
 
 ## 상징물 (6장)
 
@@ -58,7 +58,7 @@
 | ID | 요구사항 | 출처 | 코드 | 테스트 | 상태 |
 |---|---|---|---|---|---|
 | R-UX-01 | 로비: 내 AI, 대결 상대, 훈련실, 기록 | 9 | client | | 예정 |
-| R-UX-02 | 훈련실: 대화, 피드백, 페르소나 확인 | 9 | client | | 예정 |
+| R-UX-02 | 훈련실: 대화, 피드백, 페르소나 확인 | 9 | src/client/pages/Training.tsx | T-FPR-05 | 부분: 브라우저 테스트는 Phase 4에서 붙인다 |
 | R-UX-03 | 프로필: 말투, 행동 습관, 대표 상징물, 독특한 표현 | 9 | client | | 예정 |
 | R-UX-04 | 대결 준비: 양쪽 AI, 모드, 주제 | 9 | client | | 예정 |
 | R-UX-05 | 대결장: 대사, 상징물, 행동 설명, 라운드 결과 | 9 | client | | 예정 |
@@ -75,17 +75,17 @@
 | R-LLM-01 | 어댑터로 LLM을 바꿔 끼운다 | 3, 10 | src/server/config.ts, src/server/providers/AnthropicProvider.ts, src/server/providers/OpenAICompatibleProvider.ts | T-LLM-08, T-LLM-09, T-LLM-10, T-LLM-11, T-LLM-12 | 완료 |
 | R-LLM-02 | AI 응답을 구조화된 JSON으로 검증하고, 틀리면 한 번 다시 묻는다 | 10 | src/core/ModelGateway.ts | T-LLM-01, T-LLM-02, T-LLM-03, T-LLM-07 | 완료 |
 | R-LLM-03 | Mock과 실제 결과를 모든 산출물에서 구분한다 | 3, 13 | src/core/ModelGateway.ts, src/core/mock/MockProvider.ts | T-LLM-06, T-LLM-13 | 완료 |
-| R-LLM-04 | 실제 LLM이 실패해도 Mock으로 바꾸지 않는다 | 3, 13 | src/core/ModelGateway.ts, src/server/config.ts | T-LLM-04, T-LLM-12 | 완료 |
-| R-LLM-05 | 응답 시간, 토큰, 비용을 기록한다 | 16 | src/core/ModelGateway.ts, src/server/config.ts | T-LLM-05, T-LLM-12 | 완료 |
+| R-LLM-04 | 실제 LLM이 실패해도 Mock으로 바꾸지 않는다 | 3, 13 | src/core/ModelGateway.ts, src/server/config.ts, src/server/app.ts | T-LLM-04, T-LLM-12, T-SRV-02 | 완료 |
+| R-LLM-05 | 응답 시간, 토큰, 비용을 기록한다 | 16 | src/core/ModelGateway.ts, src/server/config.ts, src/server/app.ts | T-LLM-05, T-LLM-12, T-SRV-04 | 완료 |
 | R-LLM-06 | 실제 LLM으로 전체 흐름을 점검하는 도구가 있다 | 4, 12 | scripts | | 예정 |
 
 ## 개인정보와 안전 (11장)
 
 | ID | 요구사항 | 출처 | 코드 | 테스트 | 상태 |
 |---|---|---|---|---|---|
-| R-PRV-01 | 원본 훈련 대화를 공유하지 않는다 | 11 | share | | 예정 |
+| R-PRV-01 | 원본 훈련 대화를 공유하지 않는다 | 11 | src/core/text.ts | T-TXT-05 | 부분: 원문 대조 도구만 있고, 공유 기능은 Phase 4에서 만든다 |
 | R-PRV-02 | 사용자가 승인한 정보만 공유한다 | 11 | share, client | | 예정 |
-| R-PRV-03 | 서버가 대화를 저장하거나 기록하지 않는다 | 11 | src/server/app.ts | | 예정 |
+| R-PRV-03 | 서버가 대화를 저장하거나 기록하지 않는다 | 11 | src/server/app.ts | T-SRV-03 | 완료 |
 | R-PRV-04 | API 키가 화면으로 나가지 않는다 | 3, 11 | src/server/app.ts | T-LLM-13 | 완료 |
 | R-SAF-01 | 특정 개인을 괴롭히는 데 쓰이지 않게 한다 | 11 | safety, prompts | | 예정 |
 | R-SAF-02 | 현실의 위험한 행동을 구체적으로 설명하지 않는다 | 11 | prompts | | 예정 |

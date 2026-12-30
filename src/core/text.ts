@@ -59,7 +59,7 @@ export function clip(text: string, max: number): string {
   if (clean.length <= max) return clean;
   const head = clean.slice(0, max);
   const end = Math.max(head.lastIndexOf('. '), head.lastIndexOf('? '), head.lastIndexOf('! '), head.lastIndexOf('… '));
-  if (end > max * 0.5) return head.slice(0, end + 1);
+  if (end >= max * 0.4) return head.slice(0, end + 1);
   return head.slice(0, max - 1).trimEnd() + '…';
 }
 
@@ -113,14 +113,17 @@ const STOPWORDS = new Set(
     '정도 진짜 정말 너무 그냥 다시 계속 많이 조금 약간 아주 매우 완전 항상 자주 가끔 이미 아직 벌써 바로 먼저 일단 우선 결국 사실 솔직히 혹시 만약 아마 ' +
     '마지막 남은 한번 오늘 내일 어제 지금 이제 아까 요즘 나중 다음 이번 저번 지난번 그때 하루 매일 시간 ' +
     '근데 그리고 그래서 그런데 하지만 그럼 그러면 그러니까 그래도 그래 그치 아니 아뇨 네네 넵 응 음 어 오 와 헐 맞아 좋아 싫어 ' +
-    '우리 당신 자기 사람 생각 얘기 이야기 문제 경우 부분 느낌 마음 기분 이유 방법 대답 질문 답장 하나 가지 번째 전부 모두 모든 ' +
+    '우리 당신 자기 사람 생각 얘기 이야기 말씀 문제 경우 부분 느낌 마음 기분 이유 방법 대답 질문 답장 하나 가지 번째 전부 모두 모든 ' +
     '있는 없는 같은 하는 한번 해줘 알려줘 해봐 말고 대해 위해 통해 때문 이상 이하 확인 필요 가능 관련 부탁 안녕 고마워 감사 미안 죄송 사용자 좋은 나쁜 많은 작은 예쁜 싫은 높은 낮은 다른 새로운 그걸로 이걸로 거야 건데 건가 인가 뭔데 뭐야 왜냐면 있어 없어 있지 없지 있다 없다 같아 싶어 됐어 했어 했는데 하면 되면 하지 하고 해서 라고 라는 이라고 그걸 이걸 그것 이것'
   ).split(' '),
 );
 
+/** 한 글자지만 화제가 되는 낱말 */
+const SHORT_NOUNS = new Set('잠 밥 물 술 책 집 꿈 돈 방 옷 빵 약 국 껌 꽃 별 춤 힘 문 불 길 김 떡 콩 똥 땀 살 털'.split(' '));
+
 /** 용언으로 끝나는 낱말은 주제어에서 뺀다 */
 const VERB_ENDING =
-  /(니다|니까|세요|네요|어요|아요|해요|예요|에요|지요|나요|까요|래요|대요|게요|거든|잖아|는데|은데|던데|어서|아서|해서|지만|으면|하면|되면|다면|면서|려고|도록|니까|었다|았다|했다|겠다|는다|한다|된다|이다|하다|되다|었어|았어|했어|겠어|어야|아야|해야|춰야|워야|와야|가야|써야|져야|켜야|돼야|볼까|할까|을까|줘요|줘서|봤어|갔어|왔어|먹어|마셔|하자|보자|가자|먹자|놀자|쉬자|해라|어라|아라|구나|군요|더라|다고|냐고|라고|자고|냐|까|죠|[있없하되가오먹자보쓰사타놀나서주받]는|(?<![영단언등문인상연용국숙제])어)$/;
+  /(니다|니까|세요|네요|어요|아요|해요|예요|에요|지요|나요|까요|래요|대요|게요|거든|잖아|[하되있없않같싶]지|는데|은데|던데|어서|아서|해서|지만|으면|하면|되면|다면|면서|려고|도록|니까|었다|았다|했다|겠다|는다|한다|된다|이다|하다|되다|었어|았어|했어|겠어|어야|아야|해야|춰야|워야|와야|가야|써야|져야|켜야|돼야|볼까|할까|을까|줘요|줘서|봤어|갔어|왔어|먹어|마셔|하자|보자|가자|먹자|놀자|쉬자|해라|어라|아라|구나|군요|더라|다고|냐고|라고|자고|냐|까|죠|[있없하되가오먹자보쓰사타놀나서주받]는|(?<![영단언등문인상연용국숙제])어)$/;
 
 /** 조사를 떼어 본 후보들. 앞에 있을수록 먼저 고른다. */
 function stems(token: string): string[] {
@@ -129,6 +132,7 @@ function stems(token: string): string[] {
   }
   const last = token.slice(-1);
   const rest = token.slice(0, -1);
+  if (SHORT_NOUNS.has(rest) && (JOSA_SAFE.has(last) || JOSA_RISKY.has(last))) return [rest];
   if (rest.length < 2 || (last === '이' && ENDS_IN_I.test(token))) return [token];
   const final = finalConsonant(rest);
   if (NEEDS_FINAL.has(last) && !final) return [token];
@@ -146,8 +150,9 @@ export function topicWords(texts: readonly string[], limit = 8): { word: string;
   const tokens: string[] = [];
   for (const text of texts) {
     for (const w of words(text)) {
-      if (w.length < 2 || w.length > 10 || STOPWORDS.has(w) || /^[\p{N}ㄱ-ㅎㅏ-ㅣ]/u.test(w)) continue;
+      if ((w.length < 2 && !SHORT_NOUNS.has(w)) || w.length > 10 || STOPWORDS.has(w) || /^[\p{N}ㄱ-ㅎㅏ-ㅣ]/u.test(w)) continue;
       if (VERB_ENDING.test(w) || (w.length > 2 && w.endsWith('다'))) continue;
+      if (stems(w).some((s) => STOPWORDS.has(s))) continue;
       tokens.push(w);
     }
   }
@@ -162,10 +167,8 @@ export function topicWords(texts: readonly string[], limit = 8): { word: string;
   for (const t of tokens) {
     const options = stems(t);
     let best = options[0]!;
-    for (const s of options) {
-      if (!STOPWORDS.has(s) && forms.get(s)!.size > forms.get(best)!.size) best = s;
-    }
-    if (!STOPWORDS.has(best)) counts.set(best, (counts.get(best) ?? 0) + 1);
+    for (const s of options) if (forms.get(s)!.size > forms.get(best)!.size) best = s;
+    counts.set(best, (counts.get(best) ?? 0) + 1);
   }
   return [...counts]
     .map(([word, count]) => ({ word, count }))
@@ -242,6 +245,14 @@ function contractReu(head: string): string {
   return head.slice(0, -1) + String.fromCharCode(HANGUL_FIRST + code + 8) + (isBright(Math.floor((code % 588) / 28)) ? '라' : '러');
 }
 
+/** 하 → 할게, 깎 → 깎을게 */
+function promise(syllable: string): string {
+  const code = syllable.charCodeAt(0) - HANGUL_FIRST;
+  const final = code % 28;
+  if (final === 0) return String.fromCharCode(HANGUL_FIRST + code + 8) + '게';
+  return syllable + (final === 8 ? '게' : '을게');
+}
+
 /** 규칙으로 바꿀 수 없는 높임말 */
 const PLAIN: [RegExp, string][] = [
   [/드(세요|십시오)$/, '먹어'],
@@ -254,6 +265,9 @@ function convertEnd(end: string, level: 'banmal' | 'yo'): string {
   const copula = (noun: string) => (level === 'yo' ? josa(noun, '이에요/예요') : josa(noun, '이야/야'));
   let m: RegExpMatchArray | null;
   if (level === 'banmal') for (const [from, to] of PLAIN) if (from.test(end)) return end.replace(from, to);
+  if ((m = end.match(/^(.*)아닙니(다|까)$/s))) return m[1]! + (level === 'yo' ? '아니에요' : '아니야');
+  if ((m = end.match(/^(.*)겁니(다|까)$/s))) return m[1]! + (level === 'yo' ? '거예요' : '거야');
+  if ((m = end.match(/^(.*)([가-힣])겠습니다$/s)) && !/[좋되알르있없프쁘]/.test(m[2]!)) return m[1]! + promise(m[2]!) + yo;
   if ((m = end.match(/^(.*)입니(다|까)$/s))) return copula(m[1]!);
   if ((m = end.match(/^(.*)릅니(다|까)$/s))) return contractReu(m[1]!) + yo;
   if ((m = end.match(/^(.*)([가-힣])습니(다|까)$/s))) return m[1]! + infinitive(m[2]!) + yo;
@@ -272,6 +286,28 @@ function convertEnd(end: string, level: 'banmal' | 'yo'): string {
   return end;
 }
 
+/** 문장 가운데 남은 높임말을 낮춘다 */
+const BANMAL_WORDS: [RegExp, string][] = [
+  [/(^|[\s'"‘“(])저는/g, '$1나는'],
+  [/(^|[\s'"‘“(])제가/g, '$1내가'],
+  [/(^|[\s'"‘“(])저도/g, '$1나도'],
+  [/(^|[\s'"‘“(])제 /g, '$1내 '],
+  [/말씀/g, '말'],
+  [/주무셨/g, '잤'],
+  [/드셨/g, '먹었'],
+  [/드시/g, '먹'],
+  [/들으셨/g, '들었'],
+  [/하셨/g, '했'],
+  [/하셔/g, '해'],
+  [/하신/g, '한'],
+  [/하시/g, '하'],
+  [/보신/g, '본'],
+  [/드리/g, '주'],
+  [/드릴/g, '줄'],
+  [/드려/g, '줘'],
+  [/드렸/g, '줬'],
+];
+
 /**
  * 합쇼체로 쓴 문장을 해요체나 반말로 바꾼다. Mock 문장에만 쓴다.
  * 실제 LLM 의 대사는 손대지 않는다.
@@ -285,7 +321,7 @@ export function toLevel(text: string, level: SpeechLevel | 'mixed'): string {
       const body = part.slice(0, part.length - tail.length);
       if (!body) return part;
       let next = convertEnd(body, level);
-      if (level === 'banmal') next = next.replace(/(^|[\s'"‘“(])저는/g, '$1나는').replace(/(^|[\s'"‘“(])제가/g, '$1내가').replace(/(^|[\s'"‘“(])저도/g, '$1나도').replace(/(^|[\s'"‘“(])제 /g, '$1내 ');
+      if (level === 'banmal') for (const [from, to] of BANMAL_WORDS) next = next.replace(from, to);
       return next + tail;
     })
     .join('');
