@@ -13,6 +13,7 @@ import {
   type Persona,
   type PersonaProfile,
   type ProfileRequest,
+  type Signature,
   type Trait,
 } from './types';
 
@@ -191,6 +192,17 @@ export const personaLines = (persona: Persona): ChatLine[] => [
   ...persona.materials.flatMap((m) => m.lines),
   ...persona.messages.map(({ role, text, reaction }) => ({ role, text, ...(reaction ? { reaction } : {}) })),
 ];
+
+/** 지참물이 지금 프로필에 있는 특징에서 나온 것인지 */
+export const signatureFits = (persona: Persona): boolean => persona.profile?.traits.some((t) => t.id === persona.signature?.anchorTraitId) ?? false;
+
+type SignatureText = 'name' | 'kind' | 'description' | 'appearance' | 'usage' | 'reason' | 'distinction' | 'tagline';
+export const SIGNATURE_LIMITS: Record<SignatureText, number> = { name: 80, kind: 60, description: 400, appearance: 300, usage: 300, reason: 400, distinction: 300, tagline: 100 };
+
+export function editSignature(signature: Signature, field: SignatureText, value: string): Signature {
+  const text = value.trim().slice(0, SIGNATURE_LIMITS[field]);
+  return text && text !== signature[field] ? { ...signature, [field]: text, edited: true } : signature;
+}
 
 /** 대결과 공유에 쓰는 공개 정보. 대화와 편집 흔적은 빼고 넘긴다. */
 export function toCard(persona: Persona): FighterCard | null {

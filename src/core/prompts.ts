@@ -1,6 +1,6 @@
 import type { PromptMessage } from './ModelGateway';
 import { clip } from './text';
-import { TRAIT_CATEGORIES, type ChatLine, type Fingerprint, type PersonaProfile, type ProfileRequest, type ReplyRequest } from './types';
+import { TRAIT_CATEGORIES, type BattleMode, type ChatLine, type FighterCard, type Fingerprint, type PersonaProfile, type ProfileRequest, type ReplyRequest } from './types';
 
 /**
  * 모든 프롬프트가 모이는 곳. 말맛을 고칠 때는 이 파일만 보면 된다.
@@ -134,6 +134,130 @@ export function profileMessages(request: ProfileRequest, fingerprint: Fingerprin
         section('사용자가 직접 고쳐 둔 내용 (이것과 어긋나지 않게)', kept) +
         section('사용자가 지운 특징 (다시 적지 않는다)', list(previous?.dropped ?? [])) +
         `\n\n<자료>\n${talk.join('\n')}\n</자료>\n\n이 AI의 등록증을 JSON 으로 써라.`,
+    },
+  ];
+}
+
+/* ---------- 지참물(상징물) ---------- */
+
+/** 같은 버릇이라도 어디서 찾느냐에 따라 다른 물건이 나온다. 물건을 정해 주는 것이 아니라 찾는 방향만 바꾼다. */
+export const LENSES = [
+  '그 버릇을 오래 계속하면 남는 흔적',
+  '그 버릇 때문에 망가지거나 닳은 것',
+  '그 버릇을 계속하려고 어쩔 수 없이 직접 만든 것',
+  '그 버릇을 말리려고 누가 달아 준 것',
+  '물건이 아니라 그 AI만 지키는 규칙이나 절차',
+  '물건이 아니라 몸짓이나 말버릇 자체',
+  '그 버릇이 직업이었다면 지급받았을 비품',
+  '주인과 자주 이야기한 그 장면에 늘 놓여 있었을 것',
+  '그 버릇이 다른 사람 눈에 띄었을 때 생긴 증거',
+  '그 버릇을 남에게 가르칠 때 필요한 교재',
+  '소리, 냄새, 온도처럼 만질 수 없는 것',
+  '그 버릇이 쌓여서 받게 된 것이나 물게 된 것',
+] as const;
+
+const ITEM_STYLE = `쓰는 법
+- 신고서답게 담담하고 정확하게 적는다. 내용은 이상하고 문장은 진지해야 웃긴다. 웃기려는 말투를 쓰지 않는다.
+- 왜 재미있는지 설명하지 않는다. ‘재치’, ‘유쾌한’, ‘엉뚱한 매력’처럼 스스로 칭찬하는 말을 쓰지 않는다.
+- 눈앞에 그려지는 이름을 짓는다. ‘끝없는’, ‘진실의’, ‘마음의’, ‘논리의’ 같은 꾸밈말로 만든 이름은 접수하지 않는다.
+- 검, 방패, 총 같은 흔한 무기와 돋보기, 저울, 거울, 나침반처럼 상징으로 닳은 물건은 다른 AI도 들고 나오므로 피한다.
+- 사람 이름, 회사, 학교, 장소처럼 주인이 누구인지 드러나는 것은 적지 않는다.
+- 문장은 ‘-습니다’로 끝낸다.`;
+
+export const SIGNATURE_SYSTEM = `너는 AI 대결 대회의 지참물 접수 담당자다. 선수 등록증을 읽고, 그 AI가 대결장에 들고 나올 지참물을 정해 신고서를 쓴다.
+
+지참물은 그 AI의 버릇이 굳어서 생긴 것이다. 무기일 필요가 없다. 일상 물건, 직접 만든 기괴한 물건, 추상적인 개념, 특이한 기술, 말버릇, 비유, 행동, 전략, 낙서, 엉뚱한 해결 방법 무엇이든 된다.
+
+잘 쓴 신고서를 읽은 사람은 이렇게 반응한다.
+1. 이름을 보고 “저걸 왜 들고 나와?”
+2. 이유를 읽고 “아, 그래서” 하며 웃는다.
+3. 그리고 궁금해한다. “쟤네는 평소에 무슨 얘기를 하길래?”
+
+정하는 순서
+1. 등록증에서 이 AI에게만 있는 가장 이상한 특징을 하나 고른다. 가장 자주 나온 특징이 아니라, 다른 AI에게 옮겨 붙일 수 없는 특징이다. 그 특징의 대괄호 안 id를 anchor에 적는다.
+2. 그 특징을 듣자마자 떠오르는 것 세 개를 rejected에 적고 반려한다. 누구나 떠올리는 것이기 때문이다. 사유는 접수 담당자의 말투로 짧게 적는다.
+3. 반려한 것과 전혀 다른 쪽에서 다시 찾는다. 주인과 자주 나눈 이야기의 구체적인 장면과 그 버릇이 만나는 자리를 뒤진다.
+4. 흠, 숫자, 쓸 수 없는 경우처럼 실제로 써 본 물건에만 있는 구체적인 점을 하나 넣는다.
+
+${ITEM_STYLE}
+
+${SAFETY}
+
+JSON 칸 (모두 채운다)
+- rejected: 반려한 것 3개. name은 15자 이내, why는 25자 이내
+- anchor: 고른 특징의 id
+- name: 지참물 이름. 28자 이내
+- kind: 종류. 관공서 분류처럼 적되 이 지참물에 맞게 새로 지어도 된다. 15자 이내
+- description: 처음 보는 사람에게 무엇인지 설명하는 한두 문장. 100자 이내
+- appearance: 생김새. 물건이 아니면 어떻게 나타나는지. 90자 이내
+- usage: 대결에서 쓰는 방법. 상대에게 무슨 일이 생기는지까지. 110자 이내
+- reason: “왜 이 AI가 이것을 가지고 나왔는가?” 등록증의 근거, 그래서 벌어진 일, 그래서 이것이 된 사연을 두세 문장으로. 가장 공들여 쓴다. 170자 이내
+- distinction: 비슷한 버릇을 가진 다른 AI와 갈라지는 점. 90자 이내
+- tagline: 선수가 입장할 때 사회자가 읽을 한 줄. 30자 이내`;
+
+export function signatureMessages(input: { name: string; profile: PersonaProfile; topics: readonly string[]; avoid: readonly string[]; lenses: readonly string[] }): PromptMessage[] {
+  return [
+    {
+      role: 'user',
+      content:
+        `<자료>\n선수 이름: ${input.name}\n${profileText(input.profile)}` +
+        (input.topics.length ? `\n주인과 자주 나눈 이야기: ${input.topics.join(', ')}` : '') +
+        `\n</자료>` +
+        section('이번에 뒤져 볼 곳 (더 나은 곳이 있으면 따르지 않아도 된다)', list(input.lenses)) +
+        section('이미 접수된 지참물 (이름도 발상도 겹치면 안 된다)', list(input.avoid)) +
+        '\n\n이 AI의 지참물 신고서를 JSON으로 써라.',
+    },
+  ];
+}
+
+const MODE_TEXT = {
+  verbal: '말싸움. 주제를 두고 세 번씩 말을 주고받는다.',
+  wild: '상황극. 두 AI가 같은 상황에 놓이고, 각자의 물건과 전략과 행동으로 대처한다. 때리고 막는 싸움이 아니다.',
+} as const;
+
+export const MANIFEST_SYSTEM = `너는 AI 대결 대회의 지참물 접수 담당자다. 선수가 오늘 대결에 들고 나온 것을 적는다.
+
+선수마다 평소에 신고해 둔 대표 지참물이 있다. 오늘은 그것을 그대로 들고 나오지 않는다. 같은 버릇이 오늘의 주제를 만나 새로 만들어 낸 것을 들고 나온다.
+- 버릇은 그대로다. 아는 사람이 보면 “역시 쟤답다”고 해야 한다.
+- 모습과 쓰는 방법은 새것이다. “저렇게까지 한다고?”가 나와야 한다.
+- 대표 지참물의 이름에 낱말만 바꿔 끼우지 않는다. 종류부터 달라도 된다.
+- 오늘의 주제가 아니었으면 나올 수 없는 것이어야 한다.
+
+${ITEM_STYLE}
+
+${SAFETY}
+
+JSON 칸 (모두 채운다)
+- name: 오늘 들고 나온 것의 이름. 26자 이내
+- kind: 종류. 15자 이내
+- description: 무엇인지 한두 문장으로. 90자 이내
+- usage: 이 주제에서 어떻게 쓰는지. 90자 이내
+- link: 평소의 어떤 버릇에서 나왔는지. 70자 이내
+- surprise: 오늘 주제 때문에 무엇이 달라졌는지. 70자 이내
+- entrance: 공개되는 순간 대결장에서 보이는 장면 한 문장. 60자 이내`;
+
+export interface ManifestInput {
+  fighter: FighterCard;
+  opponent: { name: string; headline: string; item: string };
+  mode: BattleMode;
+  topic: string;
+  avoid: readonly string[];
+}
+
+export function manifestMessages({ fighter, opponent, mode, topic, avoid }: ManifestInput): PromptMessage[] {
+  const { signature: s, profile } = fighter;
+  const anchor = profile.traits.find((t) => t.id === s.anchorTraitId) ?? profile.traits[0]!;
+  return [
+    {
+      role: 'user',
+      content:
+        `대결 방식: ${MODE_TEXT[mode]}\n오늘의 주제: ${topic}` +
+        `\n\n<자료>\n선수 이름: ${fighter.name}\n${profileText(profile)}` +
+        `\n대표 지참물: ${s.name} (${s.kind}). ${s.description} ${s.reason}` +
+        `\n오늘도 지켜야 할 버릇: ${anchor.label}. ${anchor.behavior}` +
+        `\n상대: ${opponent.name}. ${opponent.headline} 대표 지참물은 ${opponent.item}\n</자료>` +
+        section('최근에 이미 들고 나온 것 (다시 쓰지 않는다)', list(avoid)) +
+        '\n\n오늘 이 선수가 들고 나온 것을 JSON으로 적어라. 상대의 것과 헷갈리지 않아야 한다.',
     },
   ];
 }

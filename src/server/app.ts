@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { ZodError, z } from 'zod';
 import type { Engine } from '../core/engine';
 import { ModelError } from '../core/ModelGateway';
-import { ProfileRequestSchema, ReplyRequestSchema, type ErrorCode } from '../core/types';
+import { ProfileRequestSchema, ReplyRequestSchema, SignatureRequestSchema, type ErrorCode } from '../core/types';
 
 const HTTP_STATUS: Record<ErrorCode, number> = {
   auth: 502,
@@ -76,6 +76,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     api.get('/status', { config: { rateLimit: false } }, () => engine.status());
     api.post('/training/reply', (request, reply) => engine.reply(ReplyRequestSchema.parse(request.body), whileConnected(reply)));
     api.post('/persona/profile', (request, reply) => engine.profile(ProfileRequestSchema.parse(request.body), whileConnected(reply)));
+    api.post('/signature', (request, reply) => engine.signature(SignatureRequestSchema.parse(request.body), whileConnected(reply)));
   }, { prefix: '/api' });
 
   if (options.webRoot && existsSync(options.webRoot)) await app.register(fastifyStatic, { root: options.webRoot });

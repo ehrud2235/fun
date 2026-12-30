@@ -1,7 +1,7 @@
 import type { Engine } from '../core/engine';
 import { ERROR_TEXT, ModelError } from '../core/ModelGateway';
 import type { Reply } from '../core/TrainingService';
-import type { EngineStatus, ErrorCode, PersonaProfile, ProfileRequest, ReplyRequest } from '../core/types';
+import type { EngineStatus, ErrorCode, PersonaProfile, ProfileRequest, ReplyRequest, Signature, SignatureRequest } from '../core/types';
 
 /** 서버의 /api 를 부르는 엔진. 키도 프롬프트도 이쪽에는 없다. */
 export class HttpEngine implements Engine {
@@ -21,6 +21,10 @@ export class HttpEngine implements Engine {
 
   profile(request: ProfileRequest, signal?: AbortSignal): Promise<PersonaProfile> {
     return this.json('/persona/profile', request, signal);
+  }
+
+  signature(request: SignatureRequest, signal?: AbortSignal): Promise<Signature> {
+    return this.json('/signature', request, signal);
   }
 
   private async json<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {

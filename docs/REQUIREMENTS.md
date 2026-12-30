@@ -23,13 +23,13 @@
 
 | ID | 요구사항 | 출처 | 코드 | 테스트 | 상태 |
 |---|---|---|---|---|---|
-| R-SIG-01 | 이름, 종류, 설명, 외형, 사용 방식, 이유, 구별점, 한 줄 소개를 모두 만든다 | 6.4 | SignatureGenerator | | 예정 |
-| R-SIG-02 | 고정 목록에서 고르지 않고, 물건 말고도 개념·말버릇·전략을 허용한다 | 6, 6.1 | prompts | | 예정 |
-| R-SIG-03 | 프로필의 특징 하나에 묶이고, 고른 이유를 설명한다 | 6.2 | SignatureGenerator | | 예정 |
-| R-SIG-04 | 대결마다 특징은 유지하고 모습은 달라진다 (Anchor + Surprise) | 6.3 | SignatureGenerator | | 예정 |
-| R-SIG-05 | 양쪽이 비슷하면 다시 만든다 | 6.5 | SignatureGenerator | | 예정 |
-| R-SIG-06 | 검·방패 같은 흔한 물건이 되풀이되지 않게 한다 | 6.5 | SignatureGenerator | | 예정 |
-| R-SIG-07 | 다시 만들 때 예전 것과 겹치지 않는다 | 6.5, 13 | SignatureGenerator | | 예정 |
+| R-SIG-01 | 이름, 종류, 설명, 외형, 사용 방식, 이유, 구별점, 한 줄 소개를 모두 만든다 | 6.4 | src/core/SignatureGenerator.ts, src/client/components/forms.tsx | T-SIG-01, T-SIG-08 | 완료 |
+| R-SIG-02 | 고정 목록에서 고르지 않고, 물건 말고도 개념·말버릇·전략을 허용한다 | 6, 6.1 | src/core/prompts.ts | T-SIG-02 | 완료 |
+| R-SIG-03 | 프로필의 특징 하나에 묶이고, 고른 이유를 설명한다 | 6.2 | src/core/SignatureGenerator.ts, src/core/prompts.ts | T-SIG-03, T-SIG-08 | 완료 |
+| R-SIG-04 | 대결마다 특징은 유지하고 모습은 달라진다 (Anchor + Surprise) | 6.3 | src/core/SignatureGenerator.ts, src/core/prompts.ts | T-SIG-04 | 완료 |
+| R-SIG-05 | 양쪽이 비슷하면 다시 만든다 | 6.5 | src/core/SignatureGenerator.ts | T-SIG-05 | 완료 |
+| R-SIG-06 | 검·방패 같은 흔한 물건이 되풀이되지 않게 한다 | 6.5 | src/core/SignatureGenerator.ts | T-SIG-06, T-SIG-08, T-SIG-09 | 완료 |
+| R-SIG-07 | 다시 만들 때 예전 것과 겹치지 않는다 | 6.5, 13 | src/core/SignatureGenerator.ts, src/client/store.ts | T-SIG-07, T-SIG-09 | 완료 |
 
 ## 대결 (7장)
 
@@ -59,13 +59,13 @@
 |---|---|---|---|---|---|
 | R-UX-01 | 로비: 내 AI, 대결 상대, 훈련실, 기록 | 9 | client | | 예정 |
 | R-UX-02 | 훈련실: 대화, 피드백, 페르소나 확인 | 9 | src/client/pages/Training.tsx | T-FPR-05 | 부분: 브라우저 테스트는 Phase 4에서 붙인다 |
-| R-UX-03 | 프로필: 말투, 행동 습관, 대표 상징물, 독특한 표현 | 9 | client | | 예정 |
+| R-UX-03 | 프로필: 말투, 행동 습관, 대표 상징물, 독특한 표현 | 9 | src/client/pages/Profile.tsx, src/client/components/forms.tsx | T-PER-04 | 부분: 브라우저 테스트는 Phase 4에서 붙인다 |
 | R-UX-04 | 대결 준비: 양쪽 AI, 모드, 주제 | 9 | client | | 예정 |
 | R-UX-05 | 대결장: 대사, 상징물, 행동 설명, 라운드 결과 | 9 | client | | 예정 |
 | R-UX-06 | 결과: 판정, 재미있는 대사, 독특한 행동, 공유, 재대결 | 9 | client | | 예정 |
 | R-UX-07 | 대결 기록을 남기고 다시 본다 | 9, 12 | client, SaveService | | 예정 |
 | R-UX-08 | 인상적인 장면을 뽑아 공유한다 | 7, 12 | ResultService, client | | 예정 |
-| R-UX-09 | 그림 없이 이름과 설명만으로 상징물을 이해할 수 있다 | 9 | client | | 예정 |
+| R-UX-09 | 그림 없이 이름과 설명만으로 상징물을 이해할 수 있다 | 9 | src/client/components/forms.tsx | T-SIG-01 | 부분: 브라우저 테스트는 Phase 4에서 붙인다 |
 | R-UX-10 | 휴대전화 폭, 어두운 화면, 키보드로 쓸 수 있다 | 9 | client | | 예정 |
 
 ## LLM 연동 (3, 10, 13장)

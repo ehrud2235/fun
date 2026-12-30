@@ -162,12 +162,12 @@ function Build({ persona }: { persona: Persona }) {
         <JobNote job={job} retry={() => void store.build(persona.id)} dismiss={() => store.dismiss(key)} />
       ) : (
         <Button disabled={left > 0} onClick={() => void store.build(persona.id)}>
-          {profile ? '프로필 다시 만들기' : '프로필 만들기'}
+          {profile ? '프로필 다시 만들기' : '프로필과 지참물 만들기'}
         </Button>
       )}
       {profile && !job?.running && (
         <ButtonLink kind="line" href={href('profile', persona.id)}>
-          프로필 보기
+          프로필과 지참물 보기
         </ButtonLink>
       )}
     </Paper>

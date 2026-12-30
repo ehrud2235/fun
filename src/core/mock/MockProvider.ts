@@ -1,6 +1,7 @@
 import { ERROR_TEXT, ModelError, type ModelProvider, type ProviderRequest, type ProviderResult, type Task } from '../ModelGateway';
 import { rng, type Rng } from '../random';
 import { mockProfile, mockReply } from './persona';
+import { mockManifest, mockSignature } from './signature';
 
 /** 재료를 받아 결과를 조립한다. 같은 재료면 같은 결과가 나온다. */
 export type MockHandler = (context: never, random: Rng, attempt: number) => unknown;
@@ -8,6 +9,8 @@ export type MockHandler = (context: never, random: Rng, attempt: number) => unkn
 export const MOCK_HANDLERS: Partial<Record<Task, MockHandler>> = {
   'training.reply': mockReply,
   'persona.profile': mockProfile,
+  'signature.create': mockSignature,
+  'signature.manifest': mockManifest,
 };
 
 /**

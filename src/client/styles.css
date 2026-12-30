@@ -360,6 +360,60 @@ main > .notice {
   border-style: dashed;
 }
 
+/* ---------- 지참물 ---------- */
+
+.signature > .stamp.on-form {
+  position: absolute;
+  top: clamp(10px, 2vw, 22px);
+  right: clamp(12px, 2.4vw, 26px);
+}
+@media (max-width: 520px) {
+  .signature > .form-title {
+    letter-spacing: 0.12em;
+    text-align: left;
+    padding-left: 0;
+  }
+  .signature > .stamp.on-form {
+    width: 66px;
+    font-size: 18px;
+    outline-offset: -7px;
+  }
+}
+.item-name {
+  font-size: clamp(25px, 3.4vw, 34px);
+  font-weight: 400;
+  line-height: 1.15;
+}
+.item-name .button {
+  font-family: var(--body);
+}
+.item-tagline {
+  margin-top: 4px;
+}
+.item-reason {
+  font-size: 18px;
+  line-height: 1.6;
+}
+.rejected li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  padding-block: 3px;
+}
+.rejected s {
+  text-decoration-color: var(--stamp);
+  text-decoration-thickness: 2px;
+}
+.rejected span {
+  color: var(--soft);
+}
+.form-actions {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  margin-top: 16px;
+}
+
 /* ---------- 알림 ---------- */
 
 .notice {
@@ -692,7 +746,12 @@ details[open] > summary {
 @media (min-width: 940px) {
   .profile {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
     align-items: start;
+  }
+  .profile > .signature {
+    grid-column: 2;
+    grid-row: 1 / span 2;
   }
 }
 .id-row {
@@ -703,8 +762,15 @@ details[open] > summary {
 .id-row h1 {
   font: 400 clamp(28px, 4.4vw, 40px) / 1.1 var(--loud);
 }
+.traits {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 0 32px;
+  margin-top: 8px;
+}
 .traits > li {
   display: grid;
+  align-content: start;
   gap: 2px;
   padding-block: 12px;
   border-top: 1px solid var(--hair);

@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import type { Engine } from '../core/engine';
 import { ModelError } from '../core/ModelGateway';
-import { createPersona, personaLines } from '../core/PersonaService';
+import { PersonaFingerprintEngine } from '../core/PersonaFingerprintEngine';
+import { createPersona, personaLines, signatureFits } from '../core/PersonaService';
 import { newId } from '../core/random';
 import type { BattleRecord, ChatLine, ChatMessage, EngineStatus, ErrorCode, Persona } from '../core/types';
 import type { SaveService } from './SaveService';
@@ -181,9 +182,9 @@ export class AppStore {
     this.update(id, (p) => ({ materials: p.materials.filter((m) => m.id !== materialId) }));
   }
 
-  /** 대화에서 프로필을 새로 뽑는다 */
+  /** 대화에서 프로필을 새로 뽑는다. 지참물이 없거나 뿌리가 된 버릇이 사라졌으면 지참물도 만든다. */
   build(id: string) {
-    return this.work(`build:${id}`, '대화를 읽고 버릇을 정리하는 중', async (signal) => {
+    return this.work(`build:${id}`, '대화를 읽고 버릇을 정리하는 중', async (signal, report) => {
       const persona = this.persona(id);
       if (!persona) return;
       const profile = await this.engine.profile(
@@ -197,7 +198,26 @@ export class AppStore {
         signal,
       );
       this.update(id, () => ({ profile }));
+      const next = this.persona(id);
+      if (next && !signatureFits(next)) {
+        report('버릇에서 지참물을 고르는 중');
+        await this.issue(id, signal);
+      }
     });
+  }
+
+  /** 프로필은 그대로 두고 지참물만 다시 만든다 */
+  remake(id: string) {
+    return this.work(`item:${id}`, '흔한 것부터 반려하는 중', (signal) => this.issue(id, signal));
+  }
+
+  private async issue(id: string, signal: AbortSignal) {
+    const persona = this.persona(id);
+    if (!persona?.profile) return;
+    const avoid = [...persona.pastSignatures, ...(persona.signature ? [persona.signature.name] : [])];
+    const topics = PersonaFingerprintEngine.analyze(personaLines(persona)).topics.map((t) => t.word);
+    const signature = await this.engine.signature({ name: persona.name, profile: persona.profile, topics: topics.slice(0, 6), avoid: avoid.slice(-20) }, signal);
+    this.update(id, () => ({ signature, pastSignatures: avoid.slice(-30) }));
   }
 }
 

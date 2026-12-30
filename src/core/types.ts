@@ -145,7 +145,10 @@ export const SignatureSchema = z.object({
   distinction: z.string().max(300),
   tagline: z.string().max(100),
   anchorTraitId: z.string().max(40),
+  /** 이 지참물로 정하기 전에 반려한 것과 사유 */
   rejected: z.array(z.object({ name: z.string().max(80), why: z.string().max(120) })).max(6),
+  /** 사용자가 문구를 고쳤는지 */
+  edited: z.boolean().optional(),
   provenance: ProvenanceSchema,
 });
 export type Signature = z.infer<typeof SignatureSchema>;

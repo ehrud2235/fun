@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { addTrait, dropTrait, editCatchphrases, editField, editTrait, MAX_TRAITS } from '../../core/PersonaService';
+import { addTrait, dropTrait, editCatchphrases, editField, editSignature, editTrait, MAX_TRAITS, signatureFits } from '../../core/PersonaService';
 import { TRAIT_CATEGORIES, type Persona, type PersonaProfile, type Trait, type TraitCategory } from '../../core/types';
+import { SignatureForm } from '../components/forms';
 import { Avatar, Button, ButtonLink, Cell, Confirm, Editable, Grid, JobNote, Origin, Paper } from '../components/parts';
 import { handStyle } from '../look';
 import { go, href } from '../router';
@@ -26,6 +27,7 @@ export function Profile({ persona }: { persona: Persona }) {
     <div className="stack">
       <div className="profile">
         <License persona={persona} profile={profile} change={change} />
+        <Item persona={persona} profile={profile} />
         <Traits profile={profile} change={change} />
       </div>
       {mine && (
@@ -56,7 +58,9 @@ export function Profile({ persona }: { persona: Persona }) {
 
 type Change = ((next: (p: PersonaProfile) => PersonaProfile) => void) | undefined;
 
-function License({ persona, profile, change }: { persona: Persona; profile: PersonaProfile; change: Change }) {
+function License({ persona, profile, change: allowed }: { persona: Persona; profile: PersonaProfile; change: Change }) {
+  const [editing, setEditing] = useState(false);
+  const change = editing ? allowed : undefined;
   const field = (key: 'headline' | 'speechGuide' | 'obsession' | 'relationship' | 'rivalry', label: string, max: number) => (
     <Editable value={profile[key]} label={label} max={max} multiline={max > 100} locked={profile.locks.includes(key)} onSave={change && ((v) => change((p) => editField(p, key, v)))} />
   );
@@ -87,13 +91,60 @@ function License({ persona, profile, change }: { persona: Persona; profile: Pers
         <Cell label="반박당하면">{field('rivalry', '반박당하면', 240)}</Cell>
         <Cell label="주인">{field('relationship', '주인', 240)}</Cell>
       </Grid>
+      {allowed && (
+        <div className="form-actions">
+          <Button kind="line" aria-pressed={editing} onClick={() => setEditing(!editing)}>
+            {editing ? '다 고쳤습니다' : '등록증 고치기'}
+          </Button>
+        </div>
+      )}
     </Paper>
+  );
+}
+
+function Item({ persona, profile }: { persona: Persona; profile: PersonaProfile }) {
+  const { signature, id } = persona;
+  const mine = persona.origin === 'mine';
+  const [editing, setEditing] = useState(false);
+  const key = `item:${id}`;
+  const job = useJob(key);
+  const note = <JobNote job={job} retry={() => void store.remake(id)} dismiss={() => store.dismiss(key)} />;
+  if (!signature) {
+    return (
+      <Paper no="3" title="지참물신고서" tint="a">
+        <div className="stack">
+          <p>아직 접수된 지참물이 없습니다. 위 버릇 가운데 하나가 물건으로 굳어서 나옵니다.</p>
+          {job ? note : mine && <Button onClick={() => void store.remake(id)}>지참물 신고하기</Button>}
+        </div>
+      </Paper>
+    );
+  }
+  return (
+    <SignatureForm card={{ id, name: persona.name, profile, signature }} onEdit={editing ? (field, value) => store.update(id, (p) => (p.signature ? { signature: editSignature(p.signature, field, value) } : {})) : undefined}>
+      {mine && (
+        <div className="form-actions">
+          {!signatureFits(persona) && <p className="notice">이 지참물의 뿌리였던 버릇이 프로필에서 사라졌습니다. 다시 신고하는 편이 좋습니다.</p>}
+          {job ? (
+            note
+          ) : (
+            <div className="row">
+              <Button kind="line" onClick={() => void store.remake(id)}>
+                다른 지참물로 다시 신고하기
+              </Button>
+              <Button kind="text" aria-pressed={editing} onClick={() => setEditing(!editing)}>
+                {editing ? '다 고쳤습니다' : '문구 고치기'}
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+    </SignatureForm>
   );
 }
 
 function Traits({ profile, change }: { profile: PersonaProfile; change: Change }) {
   return (
-    <Paper>
+    <Paper className="habit-list">
       <h2 className="section-title">행동 습관</h2>
       <ul className="traits">
         {profile.traits.map((t) => (

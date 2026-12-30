@@ -30,6 +30,9 @@ describe('서버', () => {
     const profile = await app.inject({ method: 'POST', url: '/api/persona/profile', payload: { ...reply, lines: [...reply.lines, { role: 'ai', text: '세 번째입니다.' }] } });
     expect(profile.json()).toMatchObject({ headline: expect.any(String), traits: expect.any(Array), locks: [] });
 
+    const signature = await app.inject({ method: 'POST', url: '/api/signature', payload: { name: '가', profile: profile.json(), topics: [], avoid: [] } });
+    expect(signature.json()).toMatchObject({ name: expect.any(String), reason: expect.any(String), provenance: { mode: 'mock' } });
+
     const broken = await app.inject({ method: 'POST', url: '/api/training/reply', payload: { ...reply, name: '' } });
     expect(broken.statusCode).toBe(400);
     expect(broken.json().error.code).toBe('rejected');
