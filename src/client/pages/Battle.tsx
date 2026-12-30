@@ -56,7 +56,7 @@ export function Battle({ record, fromStart }: { record: BattleRecord; fromStart:
       </div>
       <section className="items" aria-label="지참물">
         {ResultService.sides.map((side, i) => (
-          <ItemSheet key={side} side={side} card={record[side]} item={shown > i ? items[side] : undefined} ref={(el) => void (refs.current[i] = el)}>
+          <ItemSheet key={side} side={side} card={record[side]} item={shown > i ? items[side] : undefined} checking={running || items[side] !== undefined} ref={(el) => void (refs.current[i] = el)}>
             <Stamps record={record} on={`item-${side}`} about={`${record[side].name}의 지참물`} onShare={() => setScene(sceneOf(record, `item-${side}`))} />
           </ItemSheet>
         ))}

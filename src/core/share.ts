@@ -1,6 +1,6 @@
 import { SIGNATURE_LIMITS } from './PersonaService';
 import { maskPrivate } from './safety';
-import { quotesFrom, repeats } from './text';
+import { inert, quotesFrom, repeats } from './text';
 import { MODES } from './BattleModeEngine';
 import { ResultService } from './ResultService';
 import { FighterCardSchema, ORIGIN_NOTE, type BattleRecord, type ChatLine, type FighterCard, type Provenance, type Side } from './types';
@@ -135,7 +135,8 @@ export async function decodeCard(text: string): Promise<FighterCard> {
   if (code.length > MAX_CODE) throw new CardError('카드가 너무 큽니다.');
   let data: unknown;
   try {
-    data = JSON.parse(new TextDecoder().decode(await through(fromBase64Url(code), new DecompressionStream('deflate'))));
+    const json = new TextDecoder().decode(await through(fromBase64Url(code), new DecompressionStream('deflate')));
+    data = JSON.parse(json, (_key, value: unknown) => (typeof value === 'string' ? inert(value) : value));
   } catch (error) {
     if (error instanceof CardError) throw error;
     throw new CardError('카드 코드가 중간에 잘렸거나 바뀌었습니다. 처음부터 끝까지 다시 복사해 주세요.');

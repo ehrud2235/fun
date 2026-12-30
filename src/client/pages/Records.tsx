@@ -3,8 +3,7 @@ import { ResultService, type Report } from '../../core/ResultService';
 import { ANSWERS, ORIGIN_NOTE, REACTIONS, SURVEY, type Answer, type Origin as Source, type Reaction, type SurveyId } from '../../core/types';
 import { BattleRow } from '../components/battle';
 import { ButtonLink, Confirm, Origin, Paper } from '../components/parts';
-import { CopyButton } from '../components/share';
-import { platform } from '../platform';
+import { CopyButton, SaveButton } from '../components/share';
 import { href } from '../router';
 import { store, useStore } from '../store';
 
@@ -110,11 +109,9 @@ function Reactions() {
       </table>
       <div className="form-actions">
         <div className="row">
-          {platform.canDownload && (
-            <ButtonLink kind="line" download="persona-clash-evaluation.json" href={`data:application/json;charset=utf-8,${encodeURIComponent(json())}`}>
-              평가 파일 내려받기
-            </ButtonLink>
-          )}
+          <SaveButton filename="persona-clash-evaluation.json" data={() => new Blob([json()], { type: 'application/json' })}>
+            평가 파일 내려받기
+          </SaveButton>
           <CopyButton copy={() => navigator.clipboard.writeText(json())} onFail={() => setShowText(true)}>
             평가 복사
           </CopyButton>

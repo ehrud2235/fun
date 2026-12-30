@@ -8,8 +8,8 @@ import { Avatar, ButtonLink, Cell, Grid, Hand, Origin, Paper, Stamp, Topic } fro
 export const SIDE_NAME: Record<Side, string> = { a: '갑', b: '을' };
 const SIDES: Side[] = ['a', 'b'];
 
-/** 이번 판에 들고 나온 지참물. 아직 안 나왔으면 검사 중으로 둔다. */
-export function ItemSheet({ side, card, item, children, ref }: { side: Side; card: FighterCard; item: Manifestation | undefined; children?: ReactNode; ref?: Ref<HTMLDivElement> }) {
+/** 이번 판에 들고 나온 지참물. 아직 안 나왔으면 검사 중인지, 시작하지 않았는지 적는다. */
+export function ItemSheet({ side, card, item, checking, children, ref }: { side: Side; card: FighterCard; item: Manifestation | undefined; checking: boolean; children?: ReactNode; ref?: Ref<HTMLDivElement> }) {
   return (
     <div className="item" ref={ref}>
       <Paper tint={side} className="item-sheet">
@@ -37,7 +37,7 @@ export function ItemSheet({ side, card, item, children, ref }: { side: Side; car
             {children}
           </>
         ) : (
-          <p className="item-wait">지참물 검사 중</p>
+          <p className="item-wait">지참물 검사 {checking ? '중' : '전'}</p>
         )}
       </Paper>
     </div>

@@ -3,12 +3,19 @@ import { CardError, decodeCard } from '../../core/share';
 import type { FighterCard } from '../../core/types';
 import { SignatureForm } from '../components/forms';
 import { Avatar, Button, ButtonLink, Hand, Origin, Paper } from '../components/parts';
+import { useDraft } from '../draft';
 import { go, href } from '../router';
 import { store, useStore } from '../store';
 
 /** 받은 카드 등록. 링크로 열면 코드가 이미 들어 있다. */
 export function CardIntake({ code }: { code: string }) {
-  const [text, setText] = useState(code);
+  const [draft, setDraft] = useDraft('card');
+  const [linked, setLinked] = useState(code);
+  const text = linked || draft;
+  const setText = (value: string) => {
+    setLinked('');
+    setDraft(value);
+  };
   const [card, setCard] = useState<FighterCard | null>(null);
   const [problem, setProblem] = useState('');
 
@@ -27,7 +34,7 @@ export function CardIntake({ code }: { code: string }) {
     if (code) void read(code);
   }, [code]);
 
-  if (card) return <Received card={card} back={() => setCard(null)} />;
+  if (card) return <Received card={card} back={() => setCard(null)} done={() => setText('')} />;
   return (
     <Paper title="받은 카드 등록" className="apply">
       <form
@@ -63,7 +70,7 @@ const KNOWN = {
   guest: '전에 받은 적이 있는 선수입니다. 등록하면 새 카드로 바뀝니다.',
 };
 
-function Received({ card, back }: { card: FighterCard; back: () => void }) {
+function Received({ card, back, done }: { card: FighterCard; back: () => void; done: () => void }) {
   useStore();
   const known = store.persona(card.id)?.origin;
   const fresh = known === undefined || known === 'guest';
@@ -80,6 +87,7 @@ function Received({ card, back }: { card: FighterCard; back: () => void }) {
           <Button
             className="big"
             onClick={() => {
+              done();
               store.enlist(card);
               go('match', card.id);
             }}

@@ -300,7 +300,8 @@ function Directives({ persona }: { persona: Persona }) {
 /* ---------- 쓰던 대화 붙여 넣기 ---------- */
 
 function Materials({ persona }: { persona: Persona }) {
-  const [raw, setRaw] = useState('');
+  const [raw, setRaw] = useDraft(`material-${persona.id}`);
+  const [open] = useState(raw !== '');
   const [chosen, setChosen] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
   const talk = useMemo(() => parseTalk(raw), [raw]);
@@ -323,7 +324,7 @@ function Materials({ persona }: { persona: Persona }) {
           ))}
         </ul>
       )}
-      <details>
+      <details open={open}>
         <summary>대화 붙여 넣기</summary>
         <div className="stack">
           <label className="field">

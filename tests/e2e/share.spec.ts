@@ -75,7 +75,7 @@ test('[T-E2E-07] 마음에 든 장면을 그림과 글로 내보낸다', async (
   const picture = dialog.getByRole('img');
   await expect(picture).toBeVisible({ timeout: 8000 });
   expect(await picture.evaluate((img: HTMLImageElement) => [img.naturalWidth, img.naturalHeight >= 1080])).toEqual([1080, true]);
-  const [file] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('link', { name: '그림 저장' }).click()]);
+  const [file] = await Promise.all([page.waitForEvent('download'), dialog.getByRole('button', { name: '그림 저장' }).click()]);
   expect(file.suggestedFilename()).toBe('persona-clash.png');
   await dialog.getByRole('button', { name: '글 복사' }).click();
   await expect(dialog.getByRole('button', { name: '복사했습니다' })).toBeVisible();

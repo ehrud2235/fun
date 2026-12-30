@@ -11,6 +11,7 @@
     "dev": "concurrently -k -n server,web -c yellow,cyan \"tsx watch src/server/index.ts\" \"vite\"",
     "build": "vite build",
     "build:artifact": "vite build --mode artifact",
+    "preview:artifact": "vite build --mode artifact && vite preview --mode artifact",
     "start": "tsx src/server/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

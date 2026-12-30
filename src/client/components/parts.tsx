@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import { ORIGIN_NOTE, type Origin as Source } from '../../core/types';
 import { drawFace, handStyle } from '../look';
 import type { Job } from '../store';
@@ -83,6 +83,23 @@ export const Button = ({ kind = 'solid', className = '', ...props }: ComponentPr
 
 export const ButtonLink = ({ kind = 'solid', className = '', ...props }: ComponentProps<'a'> & { kind?: 'solid' | 'line' | 'text' }) => <a className={`button ${kind} ${className}`} {...props} />;
 
+/** 오래 걸리는 일이 멈춘 것이 아님을 보여 준다. 읽어 주는 프로그램에는 들려주지 않는다. */
+function Elapsed({ since }: { since: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const seconds = Math.floor((now - since) / 1000);
+  return (
+    seconds >= 4 && (
+      <span className="hint" aria-hidden="true">
+        {seconds}초째
+      </span>
+    )
+  );
+}
+
 /** 돌고 있는 작업이나 실패한 이유 */
 export function JobNote({ job, retry, retryLabel = '다시 시도', dismiss }: { job: Job | undefined; retry?: () => void; retryLabel?: string; dismiss?: () => void }) {
   if (job?.running) {
@@ -90,6 +107,7 @@ export function JobNote({ job, retry, retryLabel = '다시 시도', dismiss }: {
       <p className="job" role="status">
         <span className="dots" aria-hidden="true" />
         {job.step}
+        {job.since && <Elapsed key={job.since} since={job.since} />}
         {job.stop && (
           <Button kind="text" onClick={job.stop}>
             멈추기

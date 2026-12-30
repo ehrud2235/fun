@@ -106,7 +106,7 @@ test('[T-E2E-03] 선수, 방식, 주제를 골라 붙이고, 내 반응은 심�
   await expect(report.getByRole('columnheader', { name: 'MOCK' })).toHaveCount(2);
   await expect(report.getByRole('row', { name: /도장: 웃김/ })).toContainText('1');
   await expect(report.getByRole('row', { name: /지참물을 보고/ })).toContainText('1 / 0 / 0');
-  const [file] = await Promise.all([page.waitForEvent('download'), report.getByRole('link', { name: '평가 파일 내려받기' }).click()]);
+  const [file] = await Promise.all([page.waitForEvent('download'), report.getByRole('button', { name: '평가 파일 내려받기' }).click()]);
   expect(file.suggestedFilename()).toBe('persona-clash-evaluation.json');
 
   // 다시 보고, 같은 대진으로 다시 붙이고, 지운다

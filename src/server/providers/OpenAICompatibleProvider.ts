@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ERROR_TEXT, ModelError, type ModelProvider, type ProviderRequest, type ProviderResult } from '../../core/ModelGateway';
+import { ERROR_TEXT, ModelError, systemWithSchema, type ModelProvider, type ProviderRequest, type ProviderResult } from '../../core/ModelGateway';
 import type { ErrorCode } from '../../core/types';
 
 const Completion = z.object({
@@ -25,8 +25,6 @@ export class OpenAICompatibleProvider implements ModelProvider {
   }
 
   async complete(request: ProviderRequest): Promise<ProviderResult> {
-    // 서비스마다 구조화 출력 지원이 달라서, 스키마는 글로 알려 주고 게이트웨이가 검증한다
-    const schema = JSON.stringify(z.toJSONSchema(request.schema));
     const signals = [AbortSignal.timeout(120_000), ...(request.signal ? [request.signal] : [])];
     let response: Response;
     try {
@@ -36,7 +34,8 @@ export class OpenAICompatibleProvider implements ModelProvider {
         body: JSON.stringify({
           model: this.model,
           response_format: { type: 'json_object' },
-          messages: [{ role: 'system', content: `${request.system}\n\n다음 JSON 스키마에 맞는 JSON 객체 하나만 출력하라.\n${schema}` }, ...request.messages],
+          // 서비스마다 구조화 출력 지원이 달라서 스키마는 글로 알려 준다
+          messages: [{ role: 'system', content: systemWithSchema(request) }, ...request.messages],
         }),
         signal: AbortSignal.any(signals),
       });

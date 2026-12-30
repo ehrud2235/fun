@@ -13,6 +13,7 @@ import {
   type Highlight,
   type Manifestation,
   type Origin,
+  type Provenance,
   type Reaction,
   type Side,
   type SurveyId,
@@ -142,9 +143,12 @@ export const ResultService = {
   /** 여섯 차례가 모두 끝났는지. 심판은 없어도 된다. */
   complete: (record: BattleRecord): boolean => record.turns.length >= TURN_COUNT,
 
+  /** 이 대결을 쓰느라 부른 LLM 의 기록 */
+  provenances: ({ items, turns, verdict }: BattleRecord): Provenance[] => [items.a, items.b, ...turns, verdict].flatMap((x) => x?.provenance ?? []),
+
   /** 누가 쓴 대결인지. 여러 출처가 섞였으면 가장 약한 것으로 친다. */
   origin(record: BattleRecord): Origin | undefined {
-    const modes = [record.items.a, record.items.b, ...record.turns, record.verdict].flatMap((x) => x?.provenance.mode ?? []);
+    const modes = ResultService.provenances(record).map((p) => p.mode);
     return (['handmade', 'mock', 'live'] as const).find((mode) => modes.includes(mode));
   },
 
@@ -201,6 +205,7 @@ export const ResultService = {
       battles: battles.map((record) => ({
         origin: ResultService.origin(record) ?? null,
         models: [...new Set(record.turns.map((t) => t.provenance.model))],
+        waits: ResultService.provenances(record).map((p) => ({ seconds: Math.round(p.latencyMs / 100) / 10, attempts: p.attempts })),
         mode: record.mode,
         startedAt: record.startedAt,
         turns: record.turns.length,

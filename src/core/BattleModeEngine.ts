@@ -1,6 +1,6 @@
 import { hash } from './random';
 import { findDiagnosis, declaresVerdict, strikeVerdict } from './safety';
-import { clip, sentences, similarity } from './text';
+import { clip, inert, sentences, similarity } from './text';
 import { LIMITS, type BattleMode, type Side, type Turn } from './types';
 
 interface RoundPlan {
@@ -113,10 +113,10 @@ export const BattleModeEngine = {
     const speech = strikeVerdict(draft.speech);
     const action = strikeVerdict(draft.action);
     return {
-      hook: clip(draft.hook.replace(/^[‘“'"]|[’”'"]$/g, ''), 40),
-      move: clip(draft.move.replace(/[‘’“”'"]/g, ''), LIMITS.move),
-      speech: clip(speech.text.replace(/^[“"]|[”"]$/g, ''), LIMITS.speech),
-      action: clip(action.text.replace(/^\(|\)$/g, ''), LIMITS.action),
+      hook: clip(inert(draft.hook).replace(/^[‘“'"]|[’”'"]$/g, ''), 40),
+      move: clip(inert(draft.move).replace(/[‘’“”'"]/g, ''), LIMITS.move),
+      speech: clip(inert(speech.text).replace(/^[“"]|[”"]$/g, ''), LIMITS.speech),
+      action: clip(inert(action.text).replace(/^\(|\)$/g, ''), LIMITS.action),
       struck: speech.struck + action.struck,
     };
   },

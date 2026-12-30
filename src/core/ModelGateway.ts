@@ -108,6 +108,10 @@ export function parseJson(output: unknown): unknown {
   return undefined;
 }
 
+/** 형식을 강제할 수 없는 통로에서는 스키마를 글로 알려 준다. 지켰는지는 게이트웨이가 본다. */
+export const systemWithSchema = ({ system, schema }: Pick<ProviderRequest, 'system' | 'schema'>) =>
+  `${system}\n\n다음 JSON 스키마에 맞는 JSON 객체 하나만 출력하라.\n${JSON.stringify(z.toJSONSchema(schema))}`;
+
 const MAX_ATTEMPTS = 2;
 
 /**

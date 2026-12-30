@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { screenInput } from '../../core/safety';
 import { LIMITS } from '../../core/types';
 import { Button, Paper } from '../components/parts';
+import { useDraft } from '../draft';
 import { go } from '../router';
 import { store } from '../store';
 
 export function NewPersona() {
-  const [name, setName] = useState('');
-  const [intro, setIntro] = useState('');
+  const [name, setName] = useDraft('new-name');
+  const [intro, setIntro] = useDraft('new-intro');
   const [problem, setProblem] = useState('');
   return (
     <Paper no="1" title="선수등록신청서" className="apply">
@@ -16,6 +17,8 @@ export function NewPersona() {
           e.preventDefault();
           const reason = !name.trim() ? '이름을 적어 주세요.' : (screenInput(name) ?? (intro.trim() ? screenInput(intro) : null));
           if (reason) return setProblem(reason);
+          setName('');
+          setIntro('');
           go('train', store.create({ name, intro }).id);
         }}
       >

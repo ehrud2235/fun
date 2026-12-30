@@ -128,7 +128,7 @@ export function Match({ id }: { id: string }) {
           <Button type="submit" className="big">
             접수하고 대결 시작
           </Button>
-          {status?.mode === 'live' && <p className="hint">한 판에 실제 AI를 아홉 번 부릅니다. 대사가 규칙에 어긋나면 다시 쓰게 하느라 몇 번 더 부릅니다.</p>}
+          {status?.mode === 'live' && <p className="hint">한 판에 실제 AI를 아홉 번 부르므로 몇 분 걸릴 수 있습니다. 대사가 규칙에 어긋나면 다시 쓰게 하느라 몇 번 더 부릅니다.</p>}
         </div>
       </Paper>
     </form>

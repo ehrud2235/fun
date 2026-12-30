@@ -4,26 +4,35 @@ import { cardFields, encodeCard, pickCard, sceneText, type CardField, type Scene
 import { josa } from '../../core/text';
 import { LIMITS, type Persona } from '../../core/types';
 import { drawScene, toBlob } from '../picture';
-import { platform } from '../platform';
+import { platform, useSaveFile } from '../platform';
 import { href } from '../router';
 import { store } from '../store';
 import { Button, Editable, Paper } from './parts';
 
-/** 누르면 복사하고, 되었는지 단추 이름으로 알린다. 복사가 막힌 곳에서는 onFail 로 다른 길을 연다. */
-export function CopyButton({ copy, children, onFail, kind = 'line' }: { copy: () => Promise<void>; children: string; onFail?: () => void; kind?: 'solid' | 'line' }) {
+interface TryProps {
+  run: () => Promise<void>;
+  children: string;
+  done: string;
+  failed: string;
+  onFail?: (() => void) | undefined;
+  kind?: 'solid' | 'line' | undefined;
+}
+
+/** 브라우저가 막을 수 있는 일을 해 보고, 되었는지 단추 이름으로 알린다. 막히면 onFail 로 다른 길을 연다. */
+function TryButton({ run, children, done, failed, onFail, kind = 'line' }: TryProps) {
   const [state, setState] = useState<'idle' | 'done' | 'failed'>('idle');
   useEffect(() => {
     if (state === 'idle') return;
     const timer = setTimeout(() => setState('idle'), 2500);
     return () => clearTimeout(timer);
   }, [state]);
-  const note = { idle: '', done: '복사했습니다', failed: '복사가 막혀 있습니다' }[state];
+  const note = { idle: '', done, failed }[state];
   return (
     <>
       <Button
         kind={kind}
         onClick={() =>
-          copy().then(
+          run().then(
             () => setState('done'),
             () => {
               setState('failed');
@@ -41,6 +50,16 @@ export function CopyButton({ copy, children, onFail, kind = 'line' }: { copy: ()
   );
 }
 
+export const CopyButton = ({ copy, ...rest }: { copy: () => Promise<void> } & Pick<TryProps, 'children' | 'onFail' | 'kind'>) => (
+  <TryButton run={copy} done="복사했습니다" failed="복사가 막혀 있습니다" {...rest} />
+);
+
+/** 파일로 저장할 수 없는 곳에서는 나오지 않는다 */
+export function SaveButton({ filename, data, ...rest }: { filename: string; data: () => Blob } & Pick<TryProps, 'children' | 'onFail' | 'kind'>) {
+  const save = useSaveFile();
+  return save && <TryButton run={() => save(filename, data())} done="저장했습니다" failed="저장되지 않았습니다" {...rest} />;
+}
+
 const copyText = (text: string) => navigator.clipboard.writeText(text);
 
 /** 장면 하나를 그림과 글로 내보내는 창 */
@@ -51,6 +70,8 @@ export function SceneDialog({ scene, onClose }: { scene: Scene; onClose: () => v
   const [showText, setShowText] = useState(false);
   const text = useMemo(() => sceneText(scene), [scene]);
   const heading = useId();
+  const canSave = useSaveFile() !== null;
+  const [refused, setRefused] = useState(false);
 
   useEffect(() => {
     const box = dialog.current!;
@@ -77,13 +98,13 @@ export function SceneDialog({ scene, onClose }: { scene: Scene; onClose: () => v
           장면 내보내기
         </h2>
         {picture ? <img src={picture.url} alt={text} /> : <p className="scene-wait">{failed ? '이 브라우저에서는 그림을 만들지 못했습니다. 글로 복사할 수 있습니다.' : '그림을 만드는 중입니다.'}</p>}
-        {picture && !platform.canDownload && <p className="hint">그림을 길게 누르거나 오른쪽 단추로 눌러 저장할 수도 있습니다.</p>}
+        {picture && (!canSave || refused) && <p className="hint">그림을 길게 누르거나 오른쪽 단추로 눌러 저장할 수도 있습니다.</p>}
         {showText && <textarea readOnly rows={6} value={text} aria-label="장면 글" onFocus={(e) => e.target.select()} />}
         <div className="row">
-          {picture && platform.canDownload && (
-            <a className="button solid" href={picture.url} download="persona-clash.png">
+          {picture && (
+            <SaveButton kind="solid" filename="persona-clash.png" data={() => picture.blob} onFail={() => setRefused(true)}>
               그림 저장
-            </a>
+            </SaveButton>
           )}
           {canSend && (
             <Button kind="line" onClick={() => void navigator.share({ files: [file] }).catch(() => {})}>

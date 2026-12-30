@@ -73,7 +73,11 @@ ${SAFETY}` +
   );
 }
 
-export const trainingMessages = (lines: readonly ChatLine[]) => toMessages(lines.slice(-60), (text) => JSON.stringify({ text }));
+export const trainingMessages = (lines: readonly ChatLine[]) =>
+  toMessages(
+    lines.slice(-60).map((l) => ({ ...l, text: clip(l.text, LIMITS.message) })),
+    (text) => JSON.stringify({ text }),
+  );
 
 /* ---------- 프로필 ---------- */
 

@@ -49,6 +49,8 @@ describe('한글 문장 도구', () => {
     expect(topics.map((t) => t.word)).not.toContain('오늘도');
     expect(keyword('잠이 안 와')).toBe('잠');
     expect(keyword('응 그래 맞아')).toBeNull();
+    const picked = ['오늘은 비가 와서 못 가겠어요', '그래서 이번엔 선인장을 샀어', '집에는 언제 가', '유튜브만 보다가 하루가 갔어', '바다가 보고 싶어', '코딩하다가 버그를 못 찾겠어', '불만 있어?', '고양이랑 놀았어', '월요일이라서 졸려'].map(keyword);
+    expect(picked).toEqual(['비', '선인장', '집', '유튜브', '바다', '버그', '불만', '고양이', '월요일']);
   });
 
   it('[T-TXT-05] 이름이 비슷한지, 원문을 그대로 옮겼는지 잰다', () => {

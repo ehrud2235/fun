@@ -16,7 +16,7 @@
 | R-PER-06 | 사용자가 성향을 확인하고 고친다. 고친 항목은 유지된다 | 5 | src/core/PersonaService.ts, src/client/pages/Profile.tsx | T-PER-04, T-PER-05 | 완료 |
 | R-PER-07 | 서비스 안의 대화와 사용자가 직접 넣고 승인한 자료만 쓴다 | 5, 11 | src/core/TrainingService.ts, src/client/pages/Training.tsx | T-TRN-03, T-PER-07, T-SAF-01 | 완료 |
 | R-PER-08 | 심리 유형을 진단하지 않는다 | 5, 11 | src/core/safety.ts, src/core/PersonaService.ts, src/core/prompts.ts | T-PER-03 | 완료 |
-| R-PER-09 | AI를 저장하고 고치고 지운다 | 12 | src/client/SaveService.ts, src/client/store.ts | T-SAV-01, T-SAV-02, T-E2E-12 | 완료 |
+| R-PER-09 | AI를 저장하고 고치고 지운다 | 12 | src/client/SaveService.ts, src/client/store.ts | T-SAV-01, T-SAV-02, T-SAV-03, T-E2E-12 | 완료 |
 | R-PER-10 | 서로 다른 대화로 만든 AI가 구별된다 | 13 | src/core/PersonaFingerprintEngine.ts, src/core/PersonaService.ts | T-FPR-02, T-PER-06 | 완료 |
 
 ## 상징물 (6장)
@@ -49,7 +49,7 @@
 | ID | 요구사항 | 출처 | 코드 | 테스트 | 상태 |
 |---|---|---|---|---|---|
 | R-JDG-01 | 여섯 항목의 점수와 이유를 낸다 | 8 | src/core/BattleJudge.ts, src/core/prompts.ts, src/client/components/battle.tsx | T-JDG-01, T-JDG-03 | 완료 |
-| R-JDG-02 | 승자는 점수로 계산하고, 보여 주는 순서로 편들지 않게 한다 | 7, 8 | src/core/BattleJudge.ts | T-JDG-01, T-JDG-02, T-JDG-04 | 완료 |
+| R-JDG-02 | 승자는 점수로 계산하고, 보여 주는 순서로 편들지 않게 한다 | 7, 8 | src/core/BattleJudge.ts | T-JDG-01, T-JDG-02, T-JDG-04, T-SHR-07 | 완료 |
 | R-JDG-03 | 심판이 없어도 결과를 보여 준다 | 8 | src/core/BattleOrchestrator.ts, src/core/ResultService.ts, src/client/pages/Result.tsx | T-JDG-05 | 완료 |
 | R-JDG-04 | 사용자 투표와 반응을 판정과 분리한다 | 8 | src/core/ResultService.ts, src/client/components/reactions.tsx | T-RES-01, T-E2E-03 | 완료 |
 
@@ -72,12 +72,12 @@
 
 | ID | 요구사항 | 출처 | 코드 | 테스트 | 상태 |
 |---|---|---|---|---|---|
-| R-LLM-01 | 어댑터로 LLM을 바꿔 끼운다 | 3, 10 | src/server/config.ts, src/server/providers/AnthropicProvider.ts, src/server/providers/OpenAICompatibleProvider.ts | T-LLM-08, T-LLM-09, T-LLM-10, T-LLM-11, T-LLM-12 | 완료 |
+| R-LLM-01 | 어댑터로 LLM을 바꿔 끼운다 | 3, 10 | src/server/config.ts, src/server/providers/AnthropicProvider.ts, src/server/providers/OpenAICompatibleProvider.ts, src/client/PageEngine.ts | T-LLM-08, T-LLM-09, T-LLM-10, T-LLM-11, T-LLM-12, T-LLM-14, T-LLM-17, T-E2E-14 | 완료 |
 | R-LLM-02 | AI 응답을 구조화된 JSON으로 검증하고, 틀리면 한 번 다시 묻는다 | 10 | src/core/ModelGateway.ts | T-LLM-01, T-LLM-02, T-LLM-03, T-LLM-07 | 완료 |
-| R-LLM-03 | Mock과 실제 결과를 모든 산출물에서 구분한다 | 3, 13 | src/core/ModelGateway.ts, src/core/mock/MockProvider.ts, src/client/components/parts.tsx, src/core/share.ts | T-LLM-06, T-LLM-13, T-RES-02, T-RES-04, T-E2E-03 | 완료 |
-| R-LLM-04 | 실제 LLM이 실패해도 Mock으로 바꾸지 않는다 | 3, 13 | src/core/ModelGateway.ts, src/server/config.ts, src/server/app.ts | T-LLM-04, T-LLM-12, T-SRV-02 | 완료 |
+| R-LLM-03 | Mock과 실제 결과를 모든 산출물에서 구분한다 | 3, 13 | src/core/ModelGateway.ts, src/core/mock/MockProvider.ts, src/client/components/parts.tsx, src/core/share.ts | T-LLM-06, T-LLM-13, T-LLM-16, T-RES-02, T-RES-04, T-E2E-03, T-E2E-13 | 완료 |
+| R-LLM-04 | 실제 LLM이 실패해도 Mock으로 바꾸지 않는다 | 3, 13 | src/core/ModelGateway.ts, src/server/config.ts, src/server/app.ts, src/client/PageEngine.ts | T-LLM-04, T-LLM-12, T-LLM-15, T-SRV-02, T-E2E-14 | 완료 |
 | R-LLM-05 | 응답 시간, 토큰, 비용을 기록한다 | 16 | src/core/ModelGateway.ts, src/server/config.ts, src/server/app.ts | T-LLM-05, T-LLM-12, T-SRV-04 | 완료 |
-| R-LLM-06 | 실제 LLM으로 전체 흐름을 점검하는 도구가 있다 | 4, 12 | scripts | | 예정 |
+| R-LLM-06 | 실제 LLM으로 전체 흐름을 점검하는 도구가 있다 | 4, 12 | scripts/live-check.ts, scripts/rehearsal.ts | T-LLM-18, T-LLM-19 | 완료 |
 
 ## 개인정보와 안전 (11장)
 
@@ -94,9 +94,9 @@
 
 | ID | 요구사항 | 출처 | 코드 | 테스트 | 상태 |
 |---|---|---|---|---|---|
-| R-DEV-01 | 지정한 기술만 쓰고 게임 엔진을 넣지 않는다 | 10 | package.json | | 예정 |
-| R-DEV-02 | 모듈 열 개의 책임을 나누고, LLM 호출과 결과 계산을 화면과 분리한다 | 10 | src/core/engine.ts | | 예정 |
-| R-DEV-03 | 요구사항을 코드, 테스트와 연결한다 | 15 | scripts/check-traceability.ts | | 예정 |
+| R-DEV-01 | 지정한 기술만 쓰고 게임 엔진을 넣지 않는다 | 10 | package.json | T-DEV-01 | 완료 |
+| R-DEV-02 | 모듈 열 개의 책임을 나누고, LLM 호출과 결과 계산을 화면과 분리한다 | 10 | src/core/engine.ts, src/client/HttpEngine.ts, src/client/PageEngine.ts | T-DEV-02 | 완료 |
+| R-DEV-03 | 요구사항을 코드, 테스트와 연결한다 | 15 | scripts/check-traceability.ts | T-DEV-03 | 완료 |
 | R-VAL-01 | 사용자 반응과 설문을 LIVE와 MOCK으로 나눠 모은다 | 13 | src/core/ResultService.ts, src/client/components/reactions.tsx, src/client/pages/Records.tsx | T-RES-01, T-RES-02, T-RES-03, T-E2E-03 | 완료 |
-| R-VAL-02 | 실제 LLM으로 대결을 돌려 확인한다 | 12, 13 | scripts | | 예정 |
-| R-VAL-03 | 실제 사용자에게 재미를 평가받는다 | 12, 13 | | | 예정 |
+| R-VAL-02 | 실제 LLM으로 대결을 돌려 확인한다 | 12, 13 | scripts/live-check.ts, src/client/PageEngine.ts | | 미완료 (이 환경에 LLM 인증 정보가 없다. 돌릴 방법 두 가지는 준비했다: `npm run live:check`, 체험 페이지) |
+| R-VAL-03 | 실제 사용자에게 재미를 평가받는다 | 12, 13 | src/client/pages/Records.tsx | | 미완료 (아직 평가한 사람이 없다. 모으는 화면과 내보내기는 있다) |

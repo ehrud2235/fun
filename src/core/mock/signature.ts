@@ -42,8 +42,11 @@ export const wordOfTopic = (topic: string) => topicWord(topic) ?? keyword(topic)
 const fillAll = <T extends object>(template: T, vars: Record<string, string>): T =>
   JSON.parse(JSON.stringify(template), (_key, value) => (typeof value === 'string' ? fill(value, vars) : value)) as T;
 
-/** 아직 쓰지 않은 것을 먼저 고른다 */
-const fresh = <T extends { name: string }>(options: T[], used: readonly string[]): T => options.find((o) => !used.some((u) => similarity(u, o.name) >= 0.5)) ?? options[0]!;
+/** 아직 쓰지 않은 것을 고른다. 문장집을 다 썼으면 맨 나중에 적힌 것만이라도 피한다. */
+const fresh = <T extends { name: string }>(options: T[], used: readonly string[]): T => {
+  const apart = (from: readonly string[]) => options.find((o) => !from.some((u) => similarity(u, o.name) >= 0.5));
+  return apart(used) ?? apart(used.slice(-1)) ?? options[0]!;
+};
 
 export function mockSignature(request: SignatureRequest, random: Rng): SignatureDraft {
   const { profile } = request;

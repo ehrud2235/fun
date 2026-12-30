@@ -117,6 +117,9 @@ describe('SignatureGenerator', () => {
       const made = await signatures.create({ ...request, profile: own });
       const again = await signatures.create({ ...request, profile: own, avoid: [made.name] });
       expect(again.name).not.toBe(made.name);
+      // 문장집을 다 써도 방금 것을 또 내놓지는 않는다
+      const third = await signatures.create({ ...request, profile: own, avoid: [made.name, again.name] });
+      expect(third.name).not.toBe(again.name);
       for (const topic of [...TOPICS.verbal, ...TOPICS.wild]) {
         const shown = await signatures.manifest({ fighter: { ...SAMPLES[0]!, id: 'x', profile: own, signature: { ...made, anchorTraitId: 't1' } }, opponent: { name: '나', headline: '', item: '' }, mode: 'verbal', topic: topic.text, avoid: [] });
         expect(JSON.stringify([made, shown]), `${habit.id} ${topic.text}`).not.toMatch(/\{\w|undefined/);

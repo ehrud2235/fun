@@ -10,6 +10,7 @@ import { ResultService } from '../core/ResultService';
 import { SAMPLES } from '../core/samples';
 import { josa } from '../core/text';
 import type { Answer, BattleEvent, BattleMode, BattleRecord, ChatLine, ChatMessage, EngineStatus, ErrorCode, FighterCard, Persona, Reaction, Side, SurveyId } from '../core/types';
+import { forgetDrafts } from './draft';
 import type { SaveService } from './SaveService';
 
 /** 화면을 옮겨 다녀도 이어지는 작업 */
@@ -17,6 +18,8 @@ export interface Job {
   running: boolean;
   /** 지금 하고 있는 일 */
   step: string;
+  /** 그 일을 시작한 때 */
+  since?: number;
   problem?: { code: ErrorCode | 'unknown'; message: string };
   stop?: () => void;
 }
@@ -88,6 +91,10 @@ export class AppStore {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
   };
+  /** 저장이 도중에 막히면(용량 초과 등) 창을 닫기 전에 알린다 */
+  private persist(saving: Promise<void>) {
+    saving.catch(() => this.set({ persistent: false }));
+  }
   private set(patch: Partial<State>) {
     this.state = { ...this.state, ...patch };
     for (const l of this.listeners) l();
@@ -105,9 +112,9 @@ export class AppStore {
     if (this.state.jobs[key]?.running) return;
     const controller = new AbortController();
     this.job(key, null);
-    this.job(key, { running: true, step, stop: () => controller.abort() });
+    this.job(key, { running: true, step, since: Date.now(), stop: () => controller.abort() });
     try {
-      await run(controller.signal, (next) => this.job(key, { step: next }));
+      await run(controller.signal, (next) => this.job(key, { step: next, since: Date.now() }));
       this.job(key, null);
     } catch (error) {
       if (error instanceof ModelError && error.code === 'cancelled') return this.job(key, null);
@@ -136,7 +143,7 @@ export class AppStore {
   private keep(persona: Persona) {
     const personas = [persona, ...this.state.personas.filter((p) => p.id !== persona.id)];
     this.set({ personas });
-    void this.save.put('personas', persona);
+    this.persist(this.save.put('personas', persona));
   }
 
   /** 받은 카드를 상대 명단에 올린다. 같은 선수의 카드를 다시 받으면 새것으로 바꾼다. 내 AI 나 예시를 덮어쓰지는 않는다. */
@@ -151,9 +158,10 @@ export class AppStore {
   }
 
   removePersona(id: string) {
-    this.state.jobs[`train:${id}`]?.stop?.();
+    for (const job of ['train', 'build', 'item']) this.state.jobs[`${job}:${id}`]?.stop?.();
     this.set({ personas: this.state.personas.filter((p) => p.id !== id) });
-    void this.save.remove('personas', id);
+    forgetDrafts(id);
+    this.persist(this.save.remove('personas', id));
   }
 
   /* ---------- 훈련 ---------- */
@@ -259,7 +267,7 @@ export class AppStore {
   private record(battle: BattleRecord) {
     const kept = this.state.battles.some((b) => b.id === battle.id);
     this.set({ battles: kept ? this.state.battles.map((b) => (b.id === battle.id ? battle : b)) : [battle, ...this.state.battles] });
-    void this.save.put('battles', battle);
+    this.persist(this.save.put('battles', battle));
   }
 
   updateBattle(id: string, change: (battle: BattleRecord) => BattleRecord) {
@@ -318,7 +326,7 @@ export class AppStore {
   removeBattle(id: string) {
     this.stopBattle(id);
     this.set({ battles: this.state.battles.filter((b) => b.id !== id) });
-    void this.save.remove('battles', id);
+    this.persist(this.save.remove('battles', id));
   }
 }
 

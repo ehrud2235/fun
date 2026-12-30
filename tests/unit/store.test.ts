@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { SaveService } from '../../src/client/SaveService';
 import { AppStore, fightersOf } from '../../src/client/store';
 import { CoreEngine } from '../../src/core/engine';
@@ -135,6 +135,15 @@ describe('대결 보관', () => {
 });
 
 describe('받은 카드와 반응', () => {
+  it('[T-SAV-03] 쓰는 도중에 저장이 막히면(용량 초과 등) 그때 알린다', async () => {
+    const { store, save } = await open(new MockProvider());
+    expect(store.get().persistent).toBe(true);
+    save.put = () => Promise.reject(new DOMException('가득 참', 'QuotaExceededError'));
+    store.create({ name: '가', intro: '' });
+    await vi.waitFor(() => expect(store.get().persistent).toBe(false));
+    expect(store.get().personas).toHaveLength(1);
+  });
+
   it('[T-SHR-06] 받은 카드는 상대 명단에 오르고, 같은 선수는 새 카드로 바뀌며, 내 AI를 덮어쓰지 않는다', async () => {
     const { store, save } = await open(new MockProvider());
     const mine = store.create({ name: '내 것', intro: '' });

@@ -11,6 +11,7 @@ import { Profile } from './pages/Profile';
 import { Records } from './pages/Records';
 import { Result } from './pages/Result';
 import { Training } from './pages/Training';
+import { platform } from './platform';
 import { href, useRoute, type Page } from './router';
 import { store, useStore } from './store';
 
@@ -106,7 +107,12 @@ export function App() {
         {!persistent && <p className="notice">이 브라우저에서는 저장이 막혀 있습니다. 창을 닫으면 AI와 기록이 사라집니다.</p>}
         {status?.mode === 'mock' && ['new', 'train', 'profile', 'match'].includes(route.page) && (
           <p className="notice">
-            <Origin mode="mock" long />
+            <Origin mode="mock" long /> {platform.mockHint}
+          </p>
+        )}
+        {status?.provider === 'claude-page' && ['new', 'match'].includes(route.page) && (
+          <p className="notice">
+            <Origin mode="live" /> 지금 로그인한 Claude 계정으로 AI를 부르고, 사용량도 그 계정에서 나갑니다. 처음 부를 때 써도 되는지 한 번 묻습니다.
           </p>
         )}
         {ready && screen()}
