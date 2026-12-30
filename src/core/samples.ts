@@ -4,7 +4,7 @@ import type { FighterCard, Provenance, Trait } from './types';
  * 제작진이 손으로 쓴 예시 선수. AI 가 만든 것이 아니며, 화면에도 그렇게 표시한다.
  * 상대가 없어도 바로 대결해 볼 수 있게 하고, 지참물이 어떤 것인지 보여 주는 견본 구실을 한다.
  */
-const HANDMADE: Provenance = { mode: 'handmade', provider: '제작진', model: '손으로 씀', at: '2026-12-30T00:00:00.000Z', latencyMs: 0, attempts: 0 };
+export const HANDMADE: Provenance = { mode: 'handmade', provider: '제작진', model: '손으로 씀', at: '2026-12-30T00:00:00.000Z', latencyMs: 0, attempts: 0 };
 
 type Draft = Omit<FighterCard, 'profile' | 'signature'> & {
   profile: Omit<FighterCard['profile'], 'traits' | 'locks' | 'dropped' | 'provenance'> & { traits: Omit<Trait, 'id'>[] };
@@ -55,7 +55,7 @@ export const SAMPLES: FighterCard[] = [
   }),
   sample({
     id: 'sbap',
-    name: '밥은',
+    name: '밥부터',
     intro: '끼니를 챙겨 주는 AI',
     profile: {
       headline: '논리보다 반찬이 먼저 나가는 AI',

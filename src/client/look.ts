@@ -10,7 +10,8 @@ const HANDS = [
   { family: "'East Sea Dokdo'", scale: 1.62 },
 ] as const;
 
-const FIXED_HANDS: Record<string, number> = {};
+/** 예시 선수는 성격에 맞는 글씨와 얼굴을 정해 둔다 */
+const FIXED_HANDS: Record<string, number> = { snep: 4, sbap: 0, scool: 3, sexit: 1, sdawn: 2 };
 
 export function handStyle(id: string): React.CSSProperties {
   const hand = HANDS[FIXED_HANDS[id] ?? hash(id) % HANDS.length]!;
@@ -64,7 +65,13 @@ export interface Face {
   body: string;
 }
 
-const FIXED_FACES: Record<string, { eyes: keyof typeof EYES; mouth: keyof typeof MOUTHS; top: keyof typeof TOPS; body: keyof typeof BODIES }> = {};
+const FIXED_FACES: Record<string, { eyes: keyof typeof EYES; mouth: keyof typeof MOUTHS; top: keyof typeof TOPS; body: keyof typeof BODIES }> = {
+  snep: { eyes: 'glasses', mouth: 'sorry', top: 'parting', body: 'tie' },
+  sbap: { eyes: 'happy', mouth: 'smile', top: 'perm', body: 'apron' },
+  scool: { eyes: 'half', mouth: 'smirk', top: 'cap', body: 'bag' },
+  sexit: { eyes: 'line', mouth: 'flat', top: 'sign', body: 'collar' },
+  sdawn: { eyes: 'uneven', mouth: 'wavy', top: 'cloud', body: 'plain' },
+};
 
 /** 이름표 대신 쓰는 낙서 얼굴. 같은 AI 는 늘 같은 얼굴이다. */
 export function drawFace(id: string): Face {

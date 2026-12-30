@@ -1,5 +1,6 @@
 import { ERROR_TEXT, ModelError, type ModelProvider, type ProviderRequest, type ProviderResult, type Task } from '../ModelGateway';
 import { rng, type Rng } from '../random';
+import { mockTurn, mockVerdict } from './battle';
 import { mockProfile, mockReply } from './persona';
 import { mockManifest, mockSignature } from './signature';
 
@@ -11,6 +12,8 @@ export const MOCK_HANDLERS: Partial<Record<Task, MockHandler>> = {
   'persona.profile': mockProfile,
   'signature.create': mockSignature,
   'signature.manifest': mockManifest,
+  'battle.turn': mockTurn,
+  'battle.judge': mockVerdict,
 };
 
 /**
@@ -30,7 +33,9 @@ export class MockProvider implements ModelProvider {
   async complete(request: ProviderRequest): Promise<ProviderResult> {
     const handler = this.handlers[request.task];
     if (!handler) throw new ModelError('unavailable', ERROR_TEXT.unavailable);
-    const seed = `${request.task}|${request.attempt}|${JSON.stringify(request.context)}`;
+    // 만든 시각이나 걸린 시간은 재료가 아니다
+    const material = JSON.stringify(request.context, (key, value: unknown) => (key === 'provenance' ? undefined : value));
+    const seed = `${request.task}|${request.attempt}|${material}`;
     return { output: handler(request.context as never, rng(seed), request.attempt), model: this.model };
   }
 }

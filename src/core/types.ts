@@ -193,8 +193,6 @@ export interface Persona {
   signature?: Signature;
   /** 다시 만들 때 피해야 할 이전 상징물 이름 */
   pastSignatures: string[];
-  /** 최근 대결에서 쓴 변형 이름 */
-  pastManifestations: string[];
 }
 
 /* ---------- 대결 ---------- */
@@ -208,6 +206,8 @@ export const TurnSchema = z.object({
   id: z.string(),
   round: z.number(),
   side: SideSchema,
+  /** 상대의 말이나 행동에서 붙잡은 것. 첫 순서면 주제에서 고른 것 */
+  hook: z.string(),
   /** 기술명. 이번 말이나 행동을 부르는 짧은 이름 */
   move: z.string(),
   speech: z.string(),

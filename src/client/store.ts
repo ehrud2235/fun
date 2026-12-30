@@ -1,10 +1,15 @@
 import { useSyncExternalStore } from 'react';
 import type { Engine } from '../core/engine';
 import { ModelError } from '../core/ModelGateway';
+import { MODES } from '../core/BattleModeEngine';
+import { exhibitionById } from '../core/exhibition';
 import { PersonaFingerprintEngine } from '../core/PersonaFingerprintEngine';
-import { createPersona, personaLines, signatureFits } from '../core/PersonaService';
+import { createPersona, fromCard, personaLines, signatureFits, toCard } from '../core/PersonaService';
 import { newId } from '../core/random';
-import type { BattleRecord, ChatLine, ChatMessage, EngineStatus, ErrorCode, Persona } from '../core/types';
+import { ResultService } from '../core/ResultService';
+import { SAMPLES } from '../core/samples';
+import { josa } from '../core/text';
+import type { BattleEvent, BattleMode, BattleRecord, ChatLine, ChatMessage, EngineStatus, ErrorCode, FighterCard, Persona } from '../core/types';
 import type { SaveService } from './SaveService';
 
 /** 화면을 옮겨 다녀도 이어지는 작업 */
@@ -28,6 +33,26 @@ export interface State {
 }
 
 const now = () => new Date().toISOString();
+
+const SAMPLE_PERSONAS = SAMPLES.map((card) => fromCard(card, 'sample'));
+
+export interface Fighter {
+  card: FighterCard;
+  origin: Persona['origin'];
+}
+
+/** 대결에 나갈 수 있는 AI. 내 AI, 공유받은 AI, 예시 순서다. */
+export const fightersOf = (personas: readonly Persona[]): Fighter[] =>
+  [...personas.filter((p) => p.origin === 'mine'), ...personas.filter((p) => p.origin !== 'mine'), ...SAMPLE_PERSONAS].flatMap((p) => {
+    const card = toCard(p);
+    return card ? [{ card, origin: p.origin }] : [];
+  });
+
+/** 기다리는 동안 보여 줄 말 */
+function stepOf(event: BattleEvent, record: BattleRecord): string | null {
+  if (event.type === 'pending') return `${josa(record[event.side].name, '이/가')} 다음 ${MODES[record.mode].unit}을 고르는 중`;
+  return event.type === 'judging' ? '심판이 속기록을 읽는 중' : null;
+}
 
 /** 화면 상태와 사용자가 하는 일. LLM 호출은 engine 에, 저장은 save 에 맡긴다. */
 export class AppStore {
@@ -99,7 +124,7 @@ export class AppStore {
   /* ---------- AI ---------- */
 
   persona(id: string): Persona | undefined {
-    return this.state.personas.find((p) => p.id === id);
+    return this.state.personas.find((p) => p.id === id) ?? SAMPLE_PERSONAS.find((p) => p.id === id);
   }
 
   create(input: { name: string; intro: string }): Persona {
@@ -218,6 +243,63 @@ export class AppStore {
     const topics = PersonaFingerprintEngine.analyze(personaLines(persona)).topics.map((t) => t.word);
     const signature = await this.engine.signature({ name: persona.name, profile: persona.profile, topics: topics.slice(0, 6), avoid: avoid.slice(-20) }, signal);
     this.update(id, () => ({ signature, pastSignatures: avoid.slice(-30) }));
+  }
+
+  /* ---------- 대결 ---------- */
+
+  battle(id: string): BattleRecord | undefined {
+    return this.state.battles.find((b) => b.id === id) ?? exhibitionById(id);
+  }
+
+  private record(battle: BattleRecord) {
+    const kept = this.state.battles.some((b) => b.id === battle.id);
+    this.set({ battles: kept ? this.state.battles.map((b) => (b.id === battle.id ? battle : b)) : [battle, ...this.state.battles] });
+    void this.save.put('battles', battle);
+  }
+
+  updateBattle(id: string, change: (battle: BattleRecord) => BattleRecord) {
+    const battle = this.battle(id);
+    if (battle) this.record(change(battle));
+  }
+
+  /** 새 대결을 접수하고 바로 시작한다. 돌려주는 것은 대결 번호다. */
+  startBattle(input: { mode: BattleMode; topic: string; a: FighterCard; b: FighterCard }): string {
+    const { battles } = this.state;
+    const avoid = { a: ResultService.recentItems(battles, input.a.id), b: ResultService.recentItems(battles, input.b.id) };
+    const record = ResultService.start({ ...input, id: newId('b'), avoid, startedAt: now() });
+    this.record(record);
+    void this.runBattle(record.id);
+    return record.id;
+  }
+
+  /** 대결을 돌린다. 끝난 부분이 있으면 그다음부터 이어 간다. 벌어진 일은 그때그때 저장한다. */
+  runBattle(id: string) {
+    return this.work(`battle:${id}`, '심사대에서 지참물을 살피는 중', async (signal, report) => {
+      const battle = this.battle(id);
+      if (!battle) return;
+      this.updateBattle(id, ({ problem: _, ...rest }) => ({ ...rest, status: 'running' }));
+      try {
+        for await (const event of this.engine.battle(ResultService.toRequest(battle), signal)) {
+          this.updateBattle(id, (b) => ResultService.apply(b, event));
+          const step = stepOf(event, battle);
+          if (step) report(step);
+        }
+      } catch (error) {
+        const known = error instanceof ModelError && error.code !== 'cancelled' ? { problem: { code: error.code, message: error.message } } : {};
+        this.updateBattle(id, (b) => ({ ...b, ...known, status: 'stopped' }));
+        if (!(error instanceof ModelError)) throw error;
+      }
+    });
+  }
+
+  stopBattle(id: string) {
+    this.state.jobs[`battle:${id}`]?.stop?.();
+  }
+
+  removeBattle(id: string) {
+    this.stopBattle(id);
+    this.set({ battles: this.state.battles.filter((b) => b.id !== id) });
+    void this.save.remove('battles', id);
   }
 }
 

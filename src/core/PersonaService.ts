@@ -183,8 +183,12 @@ export function createPersona(input: { name: string; intro: string }): Persona {
     materials: [],
     directives: [],
     pastSignatures: [],
-    pastManifestations: [],
   };
+}
+
+/** 예시나 공유받은 카드를 선수로 등록한다. 대화가 없으므로 훈련은 할 수 없다. */
+export function fromCard({ id, name, intro, profile, signature }: FighterCard, origin: 'sample' | 'guest'): Persona {
+  return { ...createPersona({ name, intro }), id, origin, profile, signature };
 }
 
 /** 붙여 넣은 자료가 먼저, 훈련실 대화가 나중 */

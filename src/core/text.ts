@@ -29,6 +29,7 @@ type JosaPair =
   | '이라/라'
   | '이라고/라고'
   | '이라는/라는'
+  | '이라니/라니'
   | '이야/야'
   | '이에요/예요'
   | '이었/였';
@@ -114,12 +115,13 @@ const STOPWORDS = new Set(
     '마지막 남은 한번 오늘 내일 어제 지금 이제 아까 요즘 나중 다음 이번 저번 지난번 그때 하루 매일 시간 ' +
     '근데 그리고 그래서 그런데 하지만 그럼 그러면 그러니까 그래도 그래 그치 아니 아뇨 네네 넵 응 음 어 오 와 헐 맞아 좋아 싫어 ' +
     '우리 당신 자기 사람 생각 얘기 이야기 말씀 문제 경우 부분 느낌 마음 기분 이유 방법 대답 질문 답장 하나 가지 번째 전부 모두 모든 ' +
+    '상대 그대로 전에 후에 앞에 뒤에 안에 밖에 위에 밑에 속에 중에 옆에 뒤로 앞으로 아래 방금 만큼 오래 동안 덕분 대신 제가 저한테 나한테 그쪽 분들 분은 분이 분께 이쪽 저쪽 맞는 드린 주신 하신 계신 모르면 ' +
     '있는 없는 같은 하는 한번 해줘 알려줘 해봐 말고 대해 위해 통해 때문 이상 이하 확인 필요 가능 관련 부탁 안녕 고마워 감사 미안 죄송 사용자 좋은 나쁜 많은 작은 예쁜 싫은 높은 낮은 다른 새로운 그걸로 이걸로 거야 건데 건가 인가 뭔데 뭐야 왜냐면 있어 없어 있지 없지 있다 없다 같아 싶어 됐어 했어 했는데 하면 되면 하지 하고 해서 라고 라는 이라고 그걸 이걸 그것 이것'
   ).split(' '),
 );
 
 /** 한 글자지만 화제가 되는 낱말 */
-const SHORT_NOUNS = new Set('잠 밥 물 술 책 집 꿈 돈 방 옷 빵 약 국 껌 꽃 별 춤 힘 문 불 길 김 떡 콩 똥 땀 살 털'.split(' '));
+const SHORT_NOUNS = new Set('잠 밥 물 술 책 집 꿈 돈 방 옷 빵 약 국 껌 꽃 별 춤 힘 문 불 길 김 떡 콩 똥 땀 살 털 벨'.split(' '));
 
 /** 용언으로 끝나는 낱말은 주제어에서 뺀다 */
 const VERB_ENDING =
@@ -183,6 +185,13 @@ export function keyword(text: string): string | null {
   return found.sort((a, b) => b.count - a.count || text.indexOf(a.word) - text.indexOf(b.word))[0]!.word;
 }
 
+/** source 에 나온 낱말 가운데 text 가 되받은 것 */
+export function echoes(text: string, source: string, exclude: readonly string[] = []): string[] {
+  return topicWords([source], 40)
+    .map((t) => t.word)
+    .filter((w) => text.includes(w) && !exclude.some((x) => x.includes(w) || w.includes(x)));
+}
+
 /* ---------- 말투 ---------- */
 
 export type SpeechLevel = 'banmal' | 'yo' | 'nida' | 'eum';
@@ -200,10 +209,18 @@ export function speechLevel(sentence: string): SpeechLevel | null {
   return null;
 }
 
+const withFinal = (syllable: string, final: number) => {
+  const code = syllable.charCodeAt(0) - HANGUL_FIRST;
+  return String.fromCharCode(HANGUL_FIRST + code - (code % 28) + final);
+};
+/** 'ㅂ니다' 앞에서 ㄹ 이 빠지는 말. 압니다 → 알아 */
+const LOST_RIEUL: Record<string, string> = { 압: '알아', 깁: '길어', 듭: '들어', 팝: '팔아', 놉: '놀아', 웁: '울어', 멉: '멀어', 붑: '불어' };
+
 const VOWEL = { a: 0, ae: 1, eo: 4, e: 5, yeo: 6, o: 8, wa: 9, wae: 10, oe: 11, u: 13, wo: 14, eu: 18, i: 20 };
 
 /** 받침 ㅂ 을 떼고 '-아/어' 로 이어지는 꼴로 바꾼다. 합 → 해, 줍 → 줘, 립 → 려 */
 function contract(syllable: string): string {
+  if (LOST_RIEUL[syllable]) return LOST_RIEUL[syllable];
   const code = syllable.charCodeAt(0) - HANGUL_FIRST;
   const lead = Math.floor(code / 588);
   const vowel = Math.floor((code % 588) / 28);
@@ -228,6 +245,7 @@ function infinitive(syllable: string): string {
   if (syllable === '렇') return '래';
   if (syllable === '떻') return '때';
   if (syllable === '돕') return '도와';
+  if (syllable === '듣') return '들어';
   const code = syllable.charCodeAt(0) - HANGUL_FIRST;
   const vowel = Math.floor((code % 588) / 28);
   const final = code % 28;
@@ -249,7 +267,7 @@ function contractReu(head: string): string {
 function promise(syllable: string): string {
   const code = syllable.charCodeAt(0) - HANGUL_FIRST;
   const final = code % 28;
-  if (final === 0) return String.fromCharCode(HANGUL_FIRST + code + 8) + '게';
+  if (final === 0) return withFinal(syllable, 8) + '게';
   return syllable + (final === 8 ? '게' : '을게');
 }
 
@@ -268,6 +286,16 @@ function convertEnd(end: string, level: 'banmal' | 'yo'): string {
   if ((m = end.match(/^(.*)아닙니(다|까)$/s))) return m[1]! + (level === 'yo' ? '아니에요' : '아니야');
   if ((m = end.match(/^(.*)겁니(다|까)$/s))) return m[1]! + (level === 'yo' ? '거예요' : '거야');
   if ((m = end.match(/^(.*)([가-힣])겠습니다$/s)) && !/[좋되알르있없프쁘]/.test(m[2]!)) return m[1]! + promise(m[2]!) + yo;
+  if ((m = end.match(/^(.*[가-힣])십니(다|까)$/s))) {
+    const stem = m[1]!;
+    if (level === 'yo') return `${stem}세요`;
+    if (/계$/.test(stem)) return `${stem.slice(0, -1)}있어`;
+    if (/으$/.test(stem)) return stem.slice(0, -2) + infinitive(stem.slice(-2, -1));
+    if (/르$/.test(stem)) return contractReu(stem.slice(0, -1));
+    if (/(^|\s)아$/.test(stem)) return `${stem}라`.replace(/아라$/, '알아');
+    return /이$/.test(stem) ? copula(stem.slice(0, -1)) : stem.slice(0, -1) + contract(stem.slice(-1));
+  }
+  if ((m = end.match(/^(.*(?:보|쓰|붙|움직|줄|높|섞|쌓|모))입니(다|까)$/s))) return `${m[1]}여${yo}`;
   if ((m = end.match(/^(.*)입니(다|까)$/s))) return copula(m[1]!);
   if ((m = end.match(/^(.*)릅니(다|까)$/s))) return contractReu(m[1]!) + yo;
   if ((m = end.match(/^(.*)([가-힣])습니(다|까)$/s))) return m[1]! + infinitive(m[2]!) + yo;
@@ -287,11 +315,24 @@ function convertEnd(end: string, level: 'banmal' | 'yo'): string {
 }
 
 /** 문장 가운데 남은 높임말을 낮춘다 */
-const BANMAL_WORDS: [RegExp, string][] = [
+const BANMAL_WORDS: [RegExp, string | ((whole: string, ...groups: string[]) => string)][] = [
+  [/죄송합니다만|송구합니다만/g, '미안한데'],
+  [/외람된 말씀입니다만|외람되지만/g, '이런 말 하기는 좀 그런데'],
+  [/사과드(?:려|릴게)/g, '사과할게'],
+  [/사과드리/g, '사과하'],
+  [/감사드려/g, '고마워'],
+  [/감사해/g, '고마워'],
+  [/죄송해|송구해/g, '미안해'],
+  [/죄송/g, '미안'],
   [/(^|[\s'"‘“(])저는/g, '$1나는'],
   [/(^|[\s'"‘“(])제가/g, '$1내가'],
   [/(^|[\s'"‘“(])저도/g, '$1나도'],
   [/(^|[\s'"‘“(])제 /g, '$1내 '],
+  [/저희/g, '우리'],
+  [/(^|\s)저(?=에게|한테|라서|랑|보다| 이만| 혼자| 주)/g, '$1나'],
+  [/(말씀|부탁)드린/g, (_, noun) => `${noun === '말씀' ? '말' : noun}한`],
+  [/말씀드렸/g, '말했'],
+  [/말씀드려/g, '말할게'],
   [/말씀/g, '말'],
   [/주무셨/g, '잤'],
   [/드셨/g, '먹었'],
@@ -300,8 +341,27 @@ const BANMAL_WORDS: [RegExp, string][] = [
   [/하셨/g, '했'],
   [/하셔/g, '해'],
   [/하신/g, '한'],
+  [/하실/g, '할'],
+  [/드실/g, '먹을'],
+  [/아시게/g, '알게'],
+  [/아셨/g, '알았'],
+  [/주신/g, '준'],
+  [/안 계시/g, '없으'],
+  [/계시(?=면|려)/g, '있으'],
+  [/계신/g, '있는'],
+  [/계셨/g, '있었'],
+  [/([가-힣])으셔/g, (_, stem) => infinitive(stem!)],
+  [/([가-힣])셔/g, (_, stem) => contract(stem!)],
+  [/([가나오])셨/g, (_, stem) => withFinal(contract(stem!), 20)],
+  [/이셨/g, '이었'],
+  [/으실/g, '을'],
+  [/([가-힣])실(?= (?:때|거|것|생각))/g, (_, stem) => withFinal(stem!, 8)],
+  [/([가-힣])신(?= (?:말|한숨))/g, (_, stem) => withFinal(stem!, 4)],
+  [/으시는/g, '는'],
+  [/([가-힣])시(?=는|면|고|겠)/g, '$1'],
   [/하시/g, '하'],
   [/보신/g, '본'],
+  [/드린/g, '준'],
   [/드리/g, '주'],
   [/드릴/g, '줄'],
   [/드려/g, '줘'],
@@ -315,13 +375,13 @@ const BANMAL_WORDS: [RegExp, string][] = [
 export function toLevel(text: string, level: SpeechLevel | 'mixed'): string {
   if (level !== 'banmal' && level !== 'yo') return text;
   return text
-    .split(/(?<=[.!?…~])(\s+)/)
+    .split(/((?<=[.!?…~])\s+|\(|(?<=니[까다]),\s)/)
     .map((part) => {
       const tail = part.match(TAIL)?.[0] ?? '';
       const body = part.slice(0, part.length - tail.length);
       if (!body) return part;
       let next = convertEnd(body, level);
-      if (level === 'banmal') for (const [from, to] of BANMAL_WORDS) next = next.replace(from, to);
+      if (level === 'banmal') for (const [from, to] of BANMAL_WORDS) next = next.replace(from, to as string);
       return next + tail;
     })
     .join('');
