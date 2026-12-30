@@ -1,10 +1,13 @@
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { BattleModeEngine, MODES, TURN_COUNT } from '../../core/BattleModeEngine';
 import { ResultService } from '../../core/ResultService';
+import { sceneOf, type Scene } from '../../core/share';
 import { josa } from '../../core/text';
 import type { BattleRecord } from '../../core/types';
 import { ItemSheet, TallyLine, TurnSlip } from '../components/battle';
-import { Button, ButtonLink, JobNote, Origin, Paper } from '../components/parts';
+import { Button, ButtonLink, JobNote, Origin, Paper, Topic } from '../components/parts';
+import { Stamps } from '../components/reactions';
+import { SceneDialog } from '../components/share';
 import { readingTime, usePlayback } from '../playback';
 import { href } from '../router';
 import { store, useJob } from '../store';
@@ -25,6 +28,7 @@ export function Battle({ record, fromStart }: { record: BattleRecord; fromStart:
   const { shown, waiting, next, all, restart } = usePlayback(times, fromStart);
   const refs = useRef<(HTMLElement | null)[]>([]);
   const past = useRef(shown);
+  const [scene, setScene] = useState<Scene | null>(null);
 
   // 보던 자리를 따라 내려간다. 사용자가 다른 곳을 보고 있으면 건드리지 않는다.
   useEffect(() => {
@@ -46,11 +50,15 @@ export function Battle({ record, fromStart }: { record: BattleRecord; fromStart:
         <p>
           {plan.name} {origin && <Origin mode={origin} long={origin !== 'live'} />}
         </p>
-        <h1>{record.topic}</h1>
+        <h1>
+          <Topic>{record.topic}</Topic>
+        </h1>
       </div>
       <section className="items" aria-label="지참물">
         {ResultService.sides.map((side, i) => (
-          <ItemSheet key={side} side={side} card={record[side]} item={shown > i ? items[side] : undefined} ref={(el) => void (refs.current[i] = el)} />
+          <ItemSheet key={side} side={side} card={record[side]} item={shown > i ? items[side] : undefined} ref={(el) => void (refs.current[i] = el)}>
+            <Stamps record={record} on={`item-${side}`} about={`${record[side].name}의 지참물`} onShare={() => setScene(sceneOf(record, `item-${side}`))} />
+          </ItemSheet>
         ))}
       </section>
       {(said.length > 0 || turns.length > 0) && (
@@ -67,7 +75,9 @@ export function Battle({ record, fromStart }: { record: BattleRecord; fromStart:
                       </h3>
                     </li>
                   )}
-                  <TurnSlip turn={turn} card={record[turn.side]} ref={(el) => void (refs.current[i + 2] = el)} />
+                  <TurnSlip turn={turn} card={record[turn.side]} ref={(el) => void (refs.current[i + 2] = el)}>
+                    <Stamps record={record} on={turn.id} about={`${record[turn.side].name}의 ‘${turn.move}’`} onShare={() => setScene(sceneOf(record, turn.id))} />
+                  </TurnSlip>
                   {tally && (
                     <li>
                       <TallyLine tally={tally} record={record} />
@@ -120,6 +130,7 @@ export function Battle({ record, fromStart }: { record: BattleRecord; fromStart:
           </div>
         )}
       </div>
+      {scene && <SceneDialog scene={scene} onClose={() => setScene(null)} />}
     </div>
   );
 }

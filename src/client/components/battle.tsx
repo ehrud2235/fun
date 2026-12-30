@@ -1,6 +1,9 @@
 import type { ReactNode, Ref } from 'react';
+import { MODES } from '../../core/BattleModeEngine';
+import { ResultService } from '../../core/ResultService';
 import { CRITERIA, CRITERION_KEYS, type BattleRecord, type FighterCard, type Manifestation, type Side, type Tally, type Turn, type Verdict } from '../../core/types';
-import { Avatar, Cell, Grid, Hand, Paper, Stamp } from './parts';
+import { href } from '../router';
+import { Avatar, ButtonLink, Cell, Grid, Hand, Origin, Paper, Stamp, Topic } from './parts';
 
 export const SIDE_NAME: Record<Side, string> = { a: '갑', b: '을' };
 const SIDES: Side[] = ['a', 'b'];
@@ -78,6 +81,55 @@ export function TallyLine({ tally, record }: { tally: Tally; record: BattleRecor
         </span>
       ))}
     </p>
+  );
+}
+
+const DAY = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+/** 기록부의 한 줄 */
+export function BattleRow({ record, children }: { record: BattleRecord; children?: ReactNode }) {
+  const origin = ResultService.origin(record);
+  const over = ResultService.complete(record);
+  const winner = record.verdict && winnerName(record, record.verdict);
+  return (
+    <li>
+      <div>
+        <p className="hint">
+          <time dateTime={record.startedAt}>{DAY.format(new Date(record.startedAt))}</time> {MODES[record.mode].name} {origin && <Origin mode={origin} />}
+        </p>
+        <h3>
+          <Topic>{record.topic}</Topic>
+        </h3>
+        <p className="ledger-pair">
+          {SIDES.map((side) => (
+            <span key={side}>
+              <b>{record[side].name}</b>
+              {record.items[side] && (
+                <>
+                  {' '}
+                  <Hand id={record[side].id}>{record.items[side].name}</Hand>
+                </>
+              )}
+            </span>
+          ))}
+        </p>
+        <p className="hint">
+          {over ? (record.verdict ? `심판: ${winner ? `${winner} 승` : '무승부'}` : '심판 없이 끝남') : record.status === 'running' ? '진행 중' : `${record.turns.length}번째 대사에서 멈춤`}
+          {record.vote && `, 내 표: ${record[record.vote].name}`}
+        </p>
+      </div>
+      <div className="row">
+        <ButtonLink kind="line" href={href(over ? 'result' : 'battle', record.id)} aria-label={`${record.topic} ${over ? '결과 보기' : '이어 보기'}`}>
+          {over ? '결과 보기' : '이어 보기'}
+        </ButtonLink>
+        {over && (
+          <ButtonLink kind="text" href={href('battle', record.id)} aria-label={`${record.topic} 속기록 보기`}>
+            속기록
+          </ButtonLink>
+        )}
+        {children}
+      </div>
+    </li>
   );
 }
 

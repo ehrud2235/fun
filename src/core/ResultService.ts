@@ -1,6 +1,24 @@
 import { TURN_COUNT } from './BattleModeEngine';
 import { echoes, topicWords, words } from './text';
-import type { BattleEvent, BattleMode, BattleRecord, BattleRequest, FighterCard, Highlight, Manifestation, Provenance, Side, Tally, Turn } from './types';
+import {
+  ANSWERS,
+  REACTIONS,
+  SURVEY,
+  type Answer,
+  type BattleEvent,
+  type BattleMode,
+  type BattleRecord,
+  type BattleRequest,
+  type FighterCard,
+  type Highlight,
+  type Manifestation,
+  type Origin,
+  type Reaction,
+  type Side,
+  type SurveyId,
+  type Tally,
+  type Turn,
+} from './types';
 
 const SIDES: Side[] = ['a', 'b'];
 export const otherSide = (side: Side): Side => (side === 'a' ? 'b' : 'a');
@@ -28,6 +46,25 @@ export interface TallyContext {
   b: { name: string };
   items: Record<Side, Pick<Manifestation, 'name'>>;
 }
+
+/** 사람의 반응을 모은 것 */
+export interface Report {
+  battles: number;
+  finished: number;
+  reactions: Record<Reaction, number>;
+  survey: Record<SurveyId, Record<Answer, number>>;
+  /** 내 투표. judged 는 심판도 승자를 정한 판, same 은 그중 나와 같은 쪽을 고른 판 */
+  votes: { total: number; judged: number; same: number };
+}
+
+const zero = <K extends string>(keys: Record<K, unknown>) => Object.fromEntries(Object.keys(keys).map((k) => [k, 0])) as Record<K, number>;
+const emptyReport = (): Report => ({
+  battles: 0,
+  finished: 0,
+  reactions: zero(REACTIONS),
+  survey: Object.fromEntries(Object.keys(SURVEY).map((k) => [k, zero(ANSWERS)])) as Report['survey'],
+  votes: { total: 0, judged: 0, same: 0 },
+});
 
 /** 대결 기록을 쌓고, 셀 수 있는 것을 센다. LLM 을 부르지 않고 승패도 정하지 않는다. */
 export const ResultService = {
@@ -106,7 +143,7 @@ export const ResultService = {
   complete: (record: BattleRecord): boolean => record.turns.length >= TURN_COUNT,
 
   /** 누가 쓴 대결인지. 여러 출처가 섞였으면 가장 약한 것으로 친다. */
-  origin(record: BattleRecord): Provenance['mode'] | undefined {
+  origin(record: BattleRecord): Origin | undefined {
     const modes = [record.items.a, record.items.b, ...record.turns, record.verdict].flatMap((x) => x?.provenance.mode ?? []);
     return (['handmade', 'mock', 'live'] as const).find((mode) => modes.includes(mode));
   },
@@ -115,6 +152,64 @@ export const ResultService = {
   recentItems(battles: readonly BattleRecord[], fighterId: string): string[] {
     const names = battles.flatMap((r) => SIDES.flatMap((side) => (r[side].id === fighterId ? (r.items[side]?.name ?? []) : [])));
     return [...new Set(names)].slice(0, 12);
+  },
+
+  /* ---------- 사람의 반응. 심판 판정을 바꾸지 않는다 ---------- */
+
+  /** 도장을 찍거나 지운다. key 는 Turn.id 또는 'item-a', 'item-b' */
+  react(record: BattleRecord, key: string, reaction: Reaction): BattleRecord {
+    const { [key]: given = [], ...rest } = record.reactions;
+    const next = given.includes(reaction) ? given.filter((r) => r !== reaction) : [...given, reaction];
+    return { ...record, reactions: next.length ? { ...rest, [key]: next } : rest };
+  },
+
+  /** 같은 쪽을 다시 누르면 투표를 거둔다 */
+  vote({ vote, ...record }: BattleRecord, side: Side): BattleRecord {
+    return vote === side ? record : { ...record, vote: side };
+  },
+
+  answer(record: BattleRecord, question: SurveyId, answer: Answer): BattleRecord {
+    return { ...record, survey: { ...record.survey, [question]: answer } };
+  },
+
+  /** 누가 쓴 대결인지에 따라 따로 모은다. Mock 을 보고 웃은 것은 AI 를 보고 웃은 것이 아니다. */
+  report(battles: readonly BattleRecord[]): Record<Origin, Report> {
+    const out: Record<Origin, Report> = { live: emptyReport(), mock: emptyReport(), handmade: emptyReport() };
+    for (const record of battles) {
+      const origin = ResultService.origin(record);
+      if (!origin) continue;
+      const r = out[origin];
+      r.battles++;
+      if (ResultService.complete(record)) r.finished++;
+      for (const given of Object.values(record.reactions)) for (const reaction of given) r.reactions[reaction]++;
+      for (const [question, answer] of Object.entries(record.survey) as [SurveyId, Answer][]) r.survey[question][answer]++;
+      if (!record.vote) continue;
+      r.votes.total++;
+      if (!record.verdict || record.verdict.winner === 'draw') continue;
+      r.votes.judged++;
+      if (record.verdict.winner === record.vote) r.votes.same++;
+    }
+    return out;
+  },
+
+  /** 평가 파일에 넣을 것. 이름, 주제, 대사는 넣지 않는다. */
+  evaluation(battles: readonly BattleRecord[]) {
+    return {
+      service: 'PERSONA CLASH',
+      note: '사람이 남긴 반응입니다. origin 이 live 인 것만 실제 AI 대결에 대한 평가입니다.',
+      summary: ResultService.report(battles),
+      battles: battles.map((record) => ({
+        origin: ResultService.origin(record) ?? null,
+        models: [...new Set(record.turns.map((t) => t.provenance.model))],
+        mode: record.mode,
+        startedAt: record.startedAt,
+        turns: record.turns.length,
+        judge: record.verdict?.winner ?? null,
+        vote: record.vote ?? null,
+        reactions: Object.entries(record.reactions).map(([key, given]) => ({ on: key.startsWith('item-') ? '지참물' : `${record.turns.find((t) => t.id === key)?.round ?? 0}회전 대사`, given })),
+        survey: record.survey,
+      })),
+    };
   },
 
   sides: SIDES,

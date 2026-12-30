@@ -1,5 +1,5 @@
 import { useId, useMemo, useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
-import type { Provenance } from '../../core/types';
+import { ORIGIN_NOTE, type Origin as Source } from '../../core/types';
 import { drawFace, handStyle } from '../look';
 import type { Job } from '../store';
 
@@ -49,6 +49,18 @@ export const Hand = ({ id, children, className = '', as: Tag = 'span' }: { id: s
   </Tag>
 );
 
+/** 주제. 닫는 따옴표와 조사 사이에서 줄이 바뀌지 않게 묶는다. */
+export const Topic = ({ children }: { children: string }) =>
+  children.split(/(\S*[’”][가-힣]\S*)/).map((part, i) =>
+    i % 2 && part.length <= 10 ? (
+      <span key={i} className="nowrap">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+
 export const Stamp = ({ children, className = '' }: { children: ReactNode; className?: string }) => (
   <span className={`stamp ${className}`} aria-hidden="true">
     {children}
@@ -56,17 +68,12 @@ export const Stamp = ({ children, className = '' }: { children: ReactNode; class
 );
 
 const MODE_TEXT = { live: 'LIVE', mock: 'MOCK', handmade: '제작진 예시' } as const;
-const MODE_HINT = {
-  live: '실제 AI가 쓴 글입니다.',
-  mock: '미리 써 둔 문장을 조립한 시연입니다. AI가 쓴 글이 아닙니다.',
-  handmade: '제작진이 손으로 쓴 예시입니다. AI가 쓴 글이 아닙니다.',
-} as const;
 
 /** 누가 쓴 글인지 표시한다 */
-export const Origin = ({ mode, long }: { mode: Provenance['mode']; long?: boolean }) => (
-  <span className={`origin ${mode}`} title={MODE_HINT[mode]}>
+export const Origin = ({ mode, long }: { mode: Source; long?: boolean }) => (
+  <span className={`origin ${mode}`} title={ORIGIN_NOTE[mode]}>
     <b>{MODE_TEXT[mode]}</b>
-    {long && <span> {MODE_HINT[mode]}</span>}
+    {long && <span> {ORIGIN_NOTE[mode]}</span>}
   </span>
 );
 

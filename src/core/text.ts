@@ -95,6 +95,12 @@ export function quotesFrom(target: string, sources: Iterable<string>, length = 1
   return false;
 }
 
+/** source 의 한 문장이 통째로 target 에 있는지. 짧은 말은 우연히도 겹치므로 보지 않는다. */
+export function repeats(target: string, source: string, shortest = 7): boolean {
+  const flat = normalize(target);
+  return sentences(source).some((s) => normalize(s).length >= shortest && flat.includes(normalize(s)));
+}
+
 /* ---------- 낱말 뽑기 ---------- */
 
 const JOSA_LONG = ['에서는', '에서도', '으로는', '한테는', '이라는', '에서', '에게', '한테', '으로', '까지', '부터', '처럼', '보다', '이랑', '하고', '이라도', '마다', '밖에'];

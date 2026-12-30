@@ -133,3 +133,36 @@ describe('대결 보관', () => {
     expect(list[0]!.origin).toBe('mine');
   });
 });
+
+describe('받은 카드와 반응', () => {
+  it('[T-SHR-06] 받은 카드는 상대 명단에 오르고, 같은 선수는 새 카드로 바뀌며, 내 AI를 덮어쓰지 않는다', async () => {
+    const { store, save } = await open(new MockProvider());
+    const mine = store.create({ name: '내 것', intro: '' });
+    store.enlist({ ...a, id: mine.id, name: '가로채기' });
+    store.enlist({ ...a, name: '예시 바꿔치기' });
+    expect(store.persona(mine.id)!.name).toBe('내 것');
+    expect(store.persona(a.id)!.name).toBe(a.name);
+
+    store.enlist({ ...a, id: 'pfriend', name: '친구 AI' });
+    store.enlist({ ...a, id: 'pfriend', name: '친구 AI 2호' });
+    const guests = fightersOf(store.get().personas).filter((f) => f.origin === 'guest');
+    expect(guests.map((f) => f.card.name)).toEqual(['친구 AI 2호']);
+    expect((await save.all('personas')).map((p) => p.name).sort()).toEqual(['내 것', '친구 AI 2호']);
+  });
+
+  it('[T-RES-06] 예시 경기에 반응을 남기면 그때 내 기록이 되고, 새로 열어도 남아 있다', async () => {
+    const name = 'reactions';
+    const first = await open(new MockProvider(), name);
+    expect(first.store.get().battles).toEqual([]);
+    first.store.stamp('show-verbal', 'item-b', 'laugh');
+    first.store.vote('show-verbal', 'b');
+    first.store.survey('show-verbal', 'curious', 'yes');
+    expect(first.store.get().battles).toHaveLength(1);
+    expect(Date.now() - Date.parse(first.store.battle('show-verbal')!.startedAt)).toBeLessThan(5000);
+
+    const { store } = await open(new MockProvider(), name);
+    expect(store.battle('show-verbal')).toMatchObject({ reactions: { 'item-b': ['laugh'] }, vote: 'b', survey: { curious: 'yes' } });
+    store.removeBattle('show-verbal');
+    expect(store.battle('show-verbal')!.vote).toBeUndefined();
+  });
+});

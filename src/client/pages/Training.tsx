@@ -21,7 +21,7 @@ export function Training({ persona }: { persona: Persona }) {
       </div>
       <div className="training">
         <Chat persona={persona} />
-        <div className="aside">
+        <div className="aside" id="tools">
           <Build persona={persona} />
           <Habits persona={persona} />
           <Directives persona={persona} />
@@ -128,6 +128,7 @@ function Chat({ persona }: { persona: Persona }) {
         <Button type="submit" disabled={job?.running || !text.trim()}>
           보내기
         </Button>
+        <Dock persona={persona} />
       </form>
     </section>
   );
@@ -141,6 +142,32 @@ const Mark = ({ on, label, onClick, children }: { on: boolean; label: string; on
     {label}
   </button>
 );
+
+/** 좁은 화면에서는 옆에 있던 서류가 대화 아래로 내려간다. 지금 할 수 있는 일을 입력칸 옆에 남겨 둔다. */
+function Dock({ persona }: { persona: Persona }) {
+  const job = useJob(`build:${persona.id}`);
+  const left = exchangesLeft(persona);
+  return (
+    <div className="dock">
+      {job ? (
+        <JobNote job={job} retry={() => void store.build(persona.id)} dismiss={() => store.dismiss(`build:${persona.id}`)} />
+      ) : persona.profile ? (
+        <ButtonLink kind="line" className="small" href={href('profile', persona.id)}>
+          프로필과 지참물 보기
+        </ButtonLink>
+      ) : left ? (
+        <span className="hint">버릇을 정리하려면 {left}번 더</span>
+      ) : (
+        <Button kind="line" className="small" onClick={() => void store.build(persona.id)}>
+          프로필과 지참물 만들기
+        </Button>
+      )}
+      <Button kind="text" className="small" onClick={() => document.getElementById('tools')?.scrollIntoView({ block: 'start' })}>
+        지시와 집계
+      </Button>
+    </div>
+  );
+}
 
 /* ---------- 프로필 만들기 ---------- */
 

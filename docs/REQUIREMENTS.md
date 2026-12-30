@@ -16,7 +16,7 @@
 | R-PER-06 | 사용자가 성향을 확인하고 고친다. 고친 항목은 유지된다 | 5 | src/core/PersonaService.ts, src/client/pages/Profile.tsx | T-PER-04, T-PER-05 | 완료 |
 | R-PER-07 | 서비스 안의 대화와 사용자가 직접 넣고 승인한 자료만 쓴다 | 5, 11 | src/core/TrainingService.ts, src/client/pages/Training.tsx | T-TRN-03, T-PER-07, T-SAF-01 | 완료 |
 | R-PER-08 | 심리 유형을 진단하지 않는다 | 5, 11 | src/core/safety.ts, src/core/PersonaService.ts, src/core/prompts.ts | T-PER-03 | 완료 |
-| R-PER-09 | AI를 저장하고 고치고 지운다 | 12 | src/client/SaveService.ts, src/client/store.ts | T-SAV-01, T-SAV-02 | 완료 |
+| R-PER-09 | AI를 저장하고 고치고 지운다 | 12 | src/client/SaveService.ts, src/client/store.ts | T-SAV-01, T-SAV-02, T-E2E-12 | 완료 |
 | R-PER-10 | 서로 다른 대화로 만든 AI가 구별된다 | 13 | src/core/PersonaFingerprintEngine.ts, src/core/PersonaService.ts | T-FPR-02, T-PER-06 | 완료 |
 
 ## 상징물 (6장)
@@ -42,7 +42,7 @@
 | R-BTL-05 | 자기 말투를 유지한다 | 7, 13 | src/core/prompts.ts, src/core/BattleOrchestrator.ts | T-BTL-03, T-BTL-12 | 완료 |
 | R-BTL-06 | 대사가 짧다 | 7, 13 | src/core/BattleModeEngine.ts | T-BTL-06, T-BTL-12 | 완료 |
 | R-BTL-07 | AI가 승패를 선언하지 못한다 | 7 | src/core/safety.ts, src/core/BattleModeEngine.ts | T-BTL-05, T-SAF-02 | 완료 |
-| R-BTL-08 | 중간에 끊겨도 끝난 대사를 잃지 않고 잇는다 | 13 | src/core/BattleOrchestrator.ts, src/client/store.ts, src/client/HttpEngine.ts | T-BTL-07, T-BTL-08, T-BTL-13, T-BTL-14, T-BTL-16, T-SRV-06 | 완료 |
+| R-BTL-08 | 중간에 끊겨도 끝난 대사를 잃지 않고 잇는다 | 13 | src/core/BattleOrchestrator.ts, src/client/store.ts, src/client/HttpEngine.ts | T-BTL-07, T-BTL-08, T-BTL-13, T-BTL-14, T-BTL-16, T-SRV-06, T-E2E-11 | 완료 |
 
 ## 심판 (8장)
 
@@ -51,22 +51,22 @@
 | R-JDG-01 | 여섯 항목의 점수와 이유를 낸다 | 8 | src/core/BattleJudge.ts, src/core/prompts.ts, src/client/components/battle.tsx | T-JDG-01, T-JDG-03 | 완료 |
 | R-JDG-02 | 승자는 점수로 계산하고, 보여 주는 순서로 편들지 않게 한다 | 7, 8 | src/core/BattleJudge.ts | T-JDG-01, T-JDG-02, T-JDG-04 | 완료 |
 | R-JDG-03 | 심판이 없어도 결과를 보여 준다 | 8 | src/core/BattleOrchestrator.ts, src/core/ResultService.ts, src/client/pages/Result.tsx | T-JDG-05 | 완료 |
-| R-JDG-04 | 사용자 투표와 반응을 판정과 분리한다 | 8 | ResultService | | 예정 |
+| R-JDG-04 | 사용자 투표와 반응을 판정과 분리한다 | 8 | src/core/ResultService.ts, src/client/components/reactions.tsx | T-RES-01, T-E2E-03 | 완료 |
 
 ## 화면 (9장)
 
 | ID | 요구사항 | 출처 | 코드 | 테스트 | 상태 |
 |---|---|---|---|---|---|
-| R-UX-01 | 로비: 내 AI, 대결 상대, 훈련실, 기록 | 9 | client | | 예정 |
-| R-UX-02 | 훈련실: 대화, 피드백, 페르소나 확인 | 9 | src/client/pages/Training.tsx | T-FPR-05 | 부분: 브라우저 테스트는 Phase 4에서 붙인다 |
-| R-UX-03 | 프로필: 말투, 행동 습관, 대표 상징물, 독특한 표현 | 9 | src/client/pages/Profile.tsx, src/client/components/forms.tsx | T-PER-04 | 부분: 브라우저 테스트는 Phase 4에서 붙인다 |
-| R-UX-04 | 대결 준비: 양쪽 AI, 모드, 주제 | 9 | src/client/pages/Match.tsx, src/client/store.ts | T-BTL-17 | 부분: 브라우저 테스트는 Phase 4에서 붙인다 |
-| R-UX-05 | 대결장: 대사, 상징물, 행동 설명, 라운드 결과 | 9 | src/client/pages/Battle.tsx, src/client/components/battle.tsx, src/client/playback.ts | T-BTL-10, T-BTL-13 | 부분: 브라우저 테스트는 Phase 4에서 붙인다 |
-| R-UX-06 | 결과: 판정, 재미있는 대사, 독특한 행동, 공유, 재대결 | 9 | src/client/pages/Result.tsx | T-BTL-18 | 부분: 공유와 투표는 Phase 4에서 붙인다 |
-| R-UX-07 | 대결 기록을 남기고 다시 본다 | 9, 12 | client, SaveService | | 예정 |
-| R-UX-08 | 인상적인 장면을 뽑아 공유한다 | 7, 12 | ResultService, client | | 예정 |
-| R-UX-09 | 그림 없이 이름과 설명만으로 상징물을 이해할 수 있다 | 9 | src/client/components/forms.tsx | T-SIG-01 | 부분: 브라우저 테스트는 Phase 4에서 붙인다 |
-| R-UX-10 | 휴대전화 폭, 어두운 화면, 키보드로 쓸 수 있다 | 9 | client | | 예정 |
+| R-UX-01 | 로비: 내 AI, 대결 상대, 훈련실, 기록 | 9 | src/client/pages/Lobby.tsx | T-E2E-01, T-E2E-04 | 완료 |
+| R-UX-02 | 훈련실: 대화, 피드백, 페르소나 확인 | 9 | src/client/pages/Training.tsx | T-FPR-05, T-E2E-02 | 완료 |
+| R-UX-03 | 프로필: 말투, 행동 습관, 대표 상징물, 독특한 표현 | 9 | src/client/pages/Profile.tsx, src/client/components/forms.tsx | T-PER-04, T-E2E-02 | 완료 |
+| R-UX-04 | 대결 준비: 양쪽 AI, 모드, 주제 | 9 | src/client/pages/Match.tsx, src/client/store.ts | T-BTL-17, T-E2E-03 | 완료 |
+| R-UX-05 | 대결장: 대사, 상징물, 행동 설명, 라운드 결과 | 9 | src/client/pages/Battle.tsx, src/client/components/battle.tsx, src/client/playback.ts | T-BTL-10, T-BTL-13, T-E2E-01, T-E2E-03 | 완료 |
+| R-UX-06 | 결과: 판정, 재미있는 대사, 독특한 행동, 공유, 재대결 | 9 | src/client/pages/Result.tsx | T-BTL-18, T-E2E-01, T-E2E-03 | 완료 |
+| R-UX-07 | 대결 기록을 남기고 다시 본다 | 9, 12 | src/client/pages/Records.tsx, src/client/store.ts, src/client/SaveService.ts | T-RES-06, T-E2E-03 | 완료 |
+| R-UX-08 | 인상적인 장면을 뽑아 공유한다 | 7, 12 | src/core/ResultService.ts, src/core/share.ts, src/client/picture.ts, src/client/components/share.tsx | T-RES-04, T-RES-05, T-E2E-07 | 완료 |
+| R-UX-09 | 그림 없이 이름과 설명만으로 상징물을 이해할 수 있다 | 9 | src/client/components/forms.tsx, src/client/pages/Lobby.tsx | T-SIG-01, T-E2E-01, T-E2E-02 | 완료 |
+| R-UX-10 | 휴대전화 폭, 어두운 화면, 키보드로 쓸 수 있다 | 9 | src/client/styles.css, src/client/App.tsx | T-E2E-08, T-E2E-09, T-E2E-10 | 완료 |
 
 ## LLM 연동 (3, 10, 13장)
 
@@ -74,7 +74,7 @@
 |---|---|---|---|---|---|
 | R-LLM-01 | 어댑터로 LLM을 바꿔 끼운다 | 3, 10 | src/server/config.ts, src/server/providers/AnthropicProvider.ts, src/server/providers/OpenAICompatibleProvider.ts | T-LLM-08, T-LLM-09, T-LLM-10, T-LLM-11, T-LLM-12 | 완료 |
 | R-LLM-02 | AI 응답을 구조화된 JSON으로 검증하고, 틀리면 한 번 다시 묻는다 | 10 | src/core/ModelGateway.ts | T-LLM-01, T-LLM-02, T-LLM-03, T-LLM-07 | 완료 |
-| R-LLM-03 | Mock과 실제 결과를 모든 산출물에서 구분한다 | 3, 13 | src/core/ModelGateway.ts, src/core/mock/MockProvider.ts | T-LLM-06, T-LLM-13 | 완료 |
+| R-LLM-03 | Mock과 실제 결과를 모든 산출물에서 구분한다 | 3, 13 | src/core/ModelGateway.ts, src/core/mock/MockProvider.ts, src/client/components/parts.tsx, src/core/share.ts | T-LLM-06, T-LLM-13, T-RES-02, T-RES-04, T-E2E-03 | 완료 |
 | R-LLM-04 | 실제 LLM이 실패해도 Mock으로 바꾸지 않는다 | 3, 13 | src/core/ModelGateway.ts, src/server/config.ts, src/server/app.ts | T-LLM-04, T-LLM-12, T-SRV-02 | 완료 |
 | R-LLM-05 | 응답 시간, 토큰, 비용을 기록한다 | 16 | src/core/ModelGateway.ts, src/server/config.ts, src/server/app.ts | T-LLM-05, T-LLM-12, T-SRV-04 | 완료 |
 | R-LLM-06 | 실제 LLM으로 전체 흐름을 점검하는 도구가 있다 | 4, 12 | scripts | | 예정 |
@@ -83,8 +83,8 @@
 
 | ID | 요구사항 | 출처 | 코드 | 테스트 | 상태 |
 |---|---|---|---|---|---|
-| R-PRV-01 | 원본 훈련 대화를 공유하지 않는다 | 11 | src/core/text.ts | T-TXT-05 | 부분: 원문 대조 도구만 있고, 공유 기능은 Phase 4에서 만든다 |
-| R-PRV-02 | 사용자가 승인한 정보만 공유한다 | 11 | share, client | | 예정 |
+| R-PRV-01 | 원본 훈련 대화를 공유하지 않는다 | 11 | src/core/share.ts, src/core/text.ts, src/client/components/share.tsx | T-TXT-05, T-SHR-02, T-SHR-03, T-RES-03, T-E2E-05, T-E2E-06 | 완료 |
+| R-PRV-02 | 사용자가 승인한 정보만 공유한다 | 11 | src/core/share.ts, src/client/components/share.tsx, src/client/pages/Card.tsx | T-SHR-01, T-SHR-04, T-SHR-05, T-SHR-06, T-E2E-05 | 완료 |
 | R-PRV-03 | 서버가 대화를 저장하거나 기록하지 않는다 | 11 | src/server/app.ts | T-SRV-03 | 완료 |
 | R-PRV-04 | API 키가 화면으로 나가지 않는다 | 3, 11 | src/server/app.ts | T-LLM-13 | 완료 |
 | R-SAF-01 | 특정 개인을 괴롭히는 데 쓰이지 않게 한다 | 11 | src/core/safety.ts, src/core/prompts.ts | T-SAF-01, T-SAF-03, T-BTL-09 | 완료 |
@@ -97,6 +97,6 @@
 | R-DEV-01 | 지정한 기술만 쓰고 게임 엔진을 넣지 않는다 | 10 | package.json | | 예정 |
 | R-DEV-02 | 모듈 열 개의 책임을 나누고, LLM 호출과 결과 계산을 화면과 분리한다 | 10 | src/core/engine.ts | | 예정 |
 | R-DEV-03 | 요구사항을 코드, 테스트와 연결한다 | 15 | scripts/check-traceability.ts | | 예정 |
-| R-VAL-01 | 사용자 반응과 설문을 LIVE와 MOCK으로 나눠 모은다 | 13 | client | | 예정 |
+| R-VAL-01 | 사용자 반응과 설문을 LIVE와 MOCK으로 나눠 모은다 | 13 | src/core/ResultService.ts, src/client/components/reactions.tsx, src/client/pages/Records.tsx | T-RES-01, T-RES-02, T-RES-03, T-E2E-03 | 완료 |
 | R-VAL-02 | 실제 LLM으로 대결을 돌려 확인한다 | 12, 13 | scripts | | 예정 |
 | R-VAL-03 | 실제 사용자에게 재미를 평가받는다 | 12, 13 | | | 예정 |

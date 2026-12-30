@@ -85,8 +85,8 @@ export function profileText(profile: PersonaProfile): string {
     `입버릇: ${profile.catchphrases.map((c) => `“${c}”`).join(', ') || '없음'}`,
     `집착하는 것: ${profile.obsession}`,
     `맞서는 방식: ${profile.rivalry}`,
-    `주인과의 사이: ${profile.relationship}`,
-    `특징:\n${profile.traits.map((t) => `  [${t.id}] ${t.label}. ${t.behavior} (근거: ${t.evidence})`).join('\n')}`,
+    ...(profile.relationship ? [`주인과의 사이: ${profile.relationship}`] : []),
+    `특징:\n${profile.traits.map((t) => `  [${t.id}] ${t.label}. ${t.behavior}${t.evidence && ` (근거: ${t.evidence})`}`).join('\n')}`,
   ].join('\n');
 }
 

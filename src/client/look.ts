@@ -13,9 +13,11 @@ const HANDS = [
 /** 예시 선수는 성격에 맞는 글씨와 얼굴을 정해 둔다 */
 const FIXED_HANDS: Record<string, number> = { snep: 4, sbap: 0, scool: 3, sexit: 1, sdawn: 2 };
 
+export const handOf = (id: string) => HANDS[FIXED_HANDS[id] ?? hash(id) % HANDS.length]!;
+
 export function handStyle(id: string): React.CSSProperties {
-  const hand = HANDS[FIXED_HANDS[id] ?? hash(id) % HANDS.length]!;
-  return { '--hand': hand.family, '--hand-scale': hand.scale } as React.CSSProperties;
+  const { family, scale } = handOf(id);
+  return { '--hand': family, '--hand-scale': scale } as React.CSSProperties;
 }
 
 /* ---------- 증명사진 낙서 ---------- */

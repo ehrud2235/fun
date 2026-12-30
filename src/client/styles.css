@@ -75,6 +75,9 @@ a {
   outline: 3px solid var(--pen);
   outline-offset: 2px;
 }
+.nowrap {
+  white-space: nowrap;
+}
 .hidden {
   position: absolute;
   width: 1px;
@@ -89,6 +92,8 @@ a {
 .shell {
   position: relative;
   min-height: 100vh;
+  /* 도장이 크게 찍히는 순간에도 옆으로 밀리지 않게 한다 */
+  overflow-x: clip;
 }
 .flap {
   position: absolute;
@@ -199,6 +204,7 @@ main > .notice {
   font-weight: 600;
   line-height: 1.3;
   text-decoration: none;
+  text-wrap: balance;
   cursor: pointer;
 }
 .button:hover {
@@ -384,6 +390,9 @@ main > .notice {
   font-weight: 400;
   line-height: 1.15;
 }
+.item-name .hand {
+  line-height: 1.02;
+}
 .item-name .button {
   font-family: var(--body);
 }
@@ -551,11 +560,154 @@ input[type='radio'] {
   display: flex;
   gap: 14px;
 }
+.who h2,
 .who h3 {
   font: 400 24px/1.2 var(--loud);
 }
 .who p {
   line-height: 1.45;
+}
+
+/* ---------- 로비 ---------- */
+
+.lobby {
+  gap: 32px;
+}
+.lobby .head {
+  margin-bottom: 0;
+}
+.bill {
+  display: grid;
+  gap: 16px;
+}
+.bill-head p {
+  font: 400 20px/1.3 var(--form);
+}
+.bill-head h2 {
+  font: 400 clamp(23px, 3.2vw, 32px) / 1.25 var(--loud);
+  text-wrap: balance;
+}
+.bill-sheets {
+  position: relative;
+  display: grid;
+  gap: 14px;
+}
+.bill-sheet {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  transform: rotate(-0.5deg);
+}
+.bill-sheet.side-b {
+  transform: rotate(0.5deg);
+}
+.bill-sheet .item-name {
+  font-size: clamp(25px, 3.1vw, 36px);
+  line-height: 1.1;
+}
+/* 두 장이 한 벌이라는 표시로 이음매에 걸쳐 찍는다 */
+.versus {
+  position: absolute;
+  top: 50%;
+  right: 20px;
+  width: 78px;
+  margin-top: -39px;
+  font-size: 23px;
+}
+@media (min-width: 720px) {
+  .bill-sheets {
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+  }
+  .versus {
+    top: 26px;
+    right: auto;
+    left: 50%;
+    width: 92px;
+    margin: 0 0 0 -46px;
+    font-size: 26px;
+  }
+  .bill-sheet.side-a {
+    padding-right: 48px;
+  }
+  .bill-sheet.side-b {
+    padding-left: 48px;
+  }
+}
+.recruit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 32px;
+}
+.recruit > div {
+  flex: 1 1 320px;
+}
+.roster > li,
+.ledger > li {
+  display: grid;
+  gap: 8px 18px;
+  padding-block: 14px;
+  border-bottom: 1px solid var(--hair);
+}
+.roster > li:first-child,
+.ledger > li:first-child {
+  padding-top: 0;
+}
+.roster h3,
+.ledger h3 {
+  font: 400 21px/1.3 var(--loud);
+}
+.roster h3 .hint {
+  font: 400 13px/1.3 var(--body);
+}
+.roster .row,
+.ledger .row {
+  align-self: center;
+}
+.roster > li {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.roster > li > :nth-child(3) {
+  grid-column: 2;
+}
+.roster > li > .row {
+  grid-column: 1 / -1;
+}
+.ledger-pair {
+  display: grid;
+  gap: 2px 18px;
+  margin-block: 4px;
+}
+.ledger-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  margin: 8px 0 -8px;
+}
+.ledger-more .button:only-child {
+  margin-left: -8px;
+}
+@media (min-width: 720px) {
+  .ledger > li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .ledger-pair {
+    grid-template-columns: repeat(2, auto);
+    justify-content: start;
+  }
+}
+@media (min-width: 940px) {
+  .roster > li {
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.25fr) auto;
+    align-items: center;
+  }
+  .roster > li > :nth-child(3),
+  .roster > li > .row {
+    grid-column: auto;
+  }
 }
 
 /* ---------- 훈련실 ---------- */
@@ -643,6 +795,19 @@ input[type='radio'] {
   gap: 8px;
   padding-block: 10px;
   background: var(--desk);
+}
+.dock {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+}
+@media (min-width: 940px) {
+  .dock {
+    display: none;
+  }
 }
 .composer textarea {
   min-height: 48px;
@@ -828,6 +993,7 @@ details[open] > summary {
 .corner-item {
   margin-block: 6px 2px;
   font-size: 19px;
+  line-height: 1.25;
 }
 .match > .notice {
   margin-top: 14px;
@@ -1032,7 +1198,8 @@ details[open] > summary {
   align-items: center;
   gap: 8px 12px;
   min-height: 72px;
-  padding-block: 12px;
+  margin-inline: -8px;
+  padding: 12px 8px;
   background: var(--desk);
 }
 .controls .problem {
@@ -1049,6 +1216,192 @@ details[open] > summary {
     width: 94%;
     padding: 10px 12px 12px;
   }
+}
+
+/* ---------- 반응 도장 ---------- */
+
+.stamps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0 -6px -8px;
+}
+.stamps > [aria-pressed] {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 5px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.stamps > [aria-pressed] span {
+  display: block;
+  padding: 1px 8px 2px;
+  border: 2px solid var(--hair);
+  color: var(--soft);
+  font: 400 15px/1.5 var(--form);
+}
+.stamps > [aria-pressed]:hover span {
+  border-color: var(--stamp);
+  color: var(--stamp);
+}
+.stamps > [aria-pressed='true'] span {
+  border-color: var(--stamp);
+  outline: 1px solid var(--stamp);
+  outline-offset: 2px;
+  color: var(--stamp);
+  transform: rotate(-7deg);
+  animation: thunk-small 0.16s ease-out;
+}
+@keyframes thunk-small {
+  from {
+    transform: rotate(-7deg) scale(1.7);
+  }
+}
+.ballot {
+  display: grid;
+  gap: 10px;
+}
+.ballot-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.ballot-sides button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 76px;
+  padding: 8px 10px;
+  border: 2px solid var(--rule);
+  background: var(--sheet);
+  font: 400 clamp(17px, 4.6vw, 21px) / 1.2 var(--loud);
+  text-align: left;
+  cursor: pointer;
+}
+.ballot-sides button:hover {
+  box-shadow: inset 0 0 0 2px var(--rule);
+}
+.ballot-sides button[aria-pressed='true'] {
+  border-color: var(--stamp);
+  box-shadow: inset 0 0 0 3px var(--stamp);
+}
+.survey {
+  display: grid;
+  gap: 14px;
+}
+.questions {
+  display: grid;
+  gap: 16px 32px;
+}
+@media (min-width: 820px) {
+  .questions {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.questions fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.questions legend {
+  padding: 0;
+  font-weight: 600;
+}
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-right: 14px;
+  cursor: pointer;
+}
+.choice input[type='radio'] {
+  margin: 0;
+}
+
+/* ---------- 내보내기 ---------- */
+
+.scene-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 20px;
+  border: 2px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  overflow-y: auto;
+}
+.scene-dialog::backdrop {
+  background: #000a;
+}
+.scene-dialog .stack {
+  gap: 14px;
+}
+.scene-dialog img {
+  display: block;
+  width: 100%;
+  max-height: 58dvh;
+  object-fit: contain;
+  border: 1px solid var(--rule);
+}
+.scene-wait {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  padding: 20px;
+  background: var(--well);
+  text-align: center;
+}
+.share-box {
+  scroll-margin-top: 12px;
+}
+.card-fields {
+  margin-top: 8px;
+}
+.card-fields > li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 0 12px;
+  padding-block: 6px;
+  border-top: 1px solid var(--hair);
+}
+.card-fields > li > div {
+  grid-column: 2;
+}
+.card-fields > .fixed {
+  grid-template-columns: minmax(0, 1fr);
+}
+.card-fields > .fixed > div {
+  grid-column: 1;
+}
+.card-fields label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: -8px -6px;
+  font-weight: 600;
+  cursor: pointer;
+}
+@media (min-width: 720px) {
+  .card-fields > .fixed {
+    grid-template-columns: 11em minmax(0, 1fr);
+    align-items: baseline;
+  }
+  .card-fields > .fixed > div {
+    grid-column: 2;
+  }
+}
+.card-fields .off {
+  color: var(--soft);
+  text-decoration: line-through;
+}
+.card-fields .bad {
+  padding-inline: 10px;
+  border: 2px solid var(--stamp);
+}
+.card-fields .why {
+  font-weight: 600;
+  color: var(--stamp);
 }
 
 /* ---------- 결과 ---------- */
@@ -1078,6 +1431,9 @@ details[open] > summary {
 }
 .scene blockquote {
   align-self: center;
+}
+.scene .button.text {
+  margin-left: -10px;
 }
 .scene-line {
   font-size: calc(clamp(22px, 2.6vw, 28px) * var(--hand-scale));
@@ -1138,6 +1494,13 @@ details[open] > summary {
   width: 9.5em;
   font-weight: 600;
 }
+.counts tbody th {
+  width: auto;
+}
+.counts th,
+.counts td {
+  padding: 7px 10px;
+}
 .scores .point {
   width: 5.5em;
   background: var(--sheet);
@@ -1154,23 +1517,30 @@ details[open] > summary {
   gap: 8px;
   margin-top: 18px;
 }
+.report {
+  display: grid;
+  gap: 14px;
+}
+.counts td {
+  font-variant-numeric: tabular-nums;
+}
 @media (max-width: 640px) {
-  .scores thead tr,
-  .scores tbody tr {
+  .scores:not(.counts) thead tr,
+  .scores:not(.counts) tbody tr {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 76px 76px;
   }
-  .scores thead th:last-child {
+  .scores:not(.counts) thead th:last-child {
     display: none;
   }
-  .scores tbody tr {
+  .scores:not(.counts) tbody tr {
     margin-top: -1px;
   }
-  .scores th,
-  .scores td {
+  .scores:not(.counts) th,
+  .scores:not(.counts) td {
     margin-left: -1px;
   }
-  .scores tbody th,
+  .scores:not(.counts) tbody th,
   .scores .point {
     display: grid;
     align-items: center;

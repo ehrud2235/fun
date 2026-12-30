@@ -22,6 +22,12 @@ Mock 결과는 어떤 경우에도 "AI 대결이 재미있다"의 근거가 되�
 npm run check
 ```
 
+```bash
+npm run test:e2e
+```
+
+브라우저 테스트는 화면을 새로 빌드하고 MOCK 서버를 따로 띄운다. 화면에서 오류가 하나라도 나면 실패로 친다. Chromium이 없으면 `npx playwright install chromium`으로 받는다.
+
 ## 2. 실제 LLM 점검
 
 ```bash

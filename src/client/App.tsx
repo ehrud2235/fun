@@ -3,10 +3,12 @@ import { ButtonLink, Origin } from './components/parts';
 import { exhibitionById } from '../core/exhibition';
 import { ResultService } from '../core/ResultService';
 import { Battle } from './pages/Battle';
+import { CardIntake } from './pages/Card';
 import { Lobby } from './pages/Lobby';
 import { Match } from './pages/Match';
 import { NewPersona } from './pages/NewPersona';
 import { Profile } from './pages/Profile';
+import { Records } from './pages/Records';
 import { Result } from './pages/Result';
 import { Training } from './pages/Training';
 import { href, useRoute, type Page } from './router';
@@ -15,6 +17,7 @@ import { store, useStore } from './store';
 const NAV: [Page, string][] = [
   ['lobby', '로비'],
   ['match', '대결 준비'],
+  ['records', '기록'],
 ];
 
 function Mode() {
@@ -44,7 +47,7 @@ export function App() {
       return;
     }
     scrollTo(0, 0);
-    main.current?.focus();
+    main.current?.focus({ preventScroll: true });
   }, [route.page, route.id]);
 
   const persona = store.persona(route.id);
@@ -73,6 +76,10 @@ export function App() {
       case 'result':
         if (!battle) return missing;
         return ResultService.complete(battle) ? <Result key={battle.id} record={battle} /> : <Battle key={battle.id} record={battle} fromStart={false} />;
+      case 'records':
+        return <Records />;
+      case 'card':
+        return <CardIntake key={route.id} code={route.id} />;
       default:
         return <Lobby />;
     }
@@ -97,7 +104,7 @@ export function App() {
       </header>
       <main ref={main} tabIndex={-1}>
         {!persistent && <p className="notice">이 브라우저에서는 저장이 막혀 있습니다. 창을 닫으면 AI와 기록이 사라집니다.</p>}
-        {status?.mode === 'mock' && !['lobby', 'battle', 'result'].includes(route.page) && (
+        {status?.mode === 'mock' && ['new', 'train', 'profile', 'match'].includes(route.page) && (
           <p className="notice">
             <Origin mode="mock" long />
           </p>

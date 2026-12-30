@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { addTrait, dropTrait, editCatchphrases, editField, editSignature, editTrait, MAX_TRAITS, signatureFits } from '../../core/PersonaService';
+import { signatureScene } from '../../core/share';
 import { TRAIT_CATEGORIES, type Persona, type PersonaProfile, type Trait, type TraitCategory } from '../../core/types';
 import { SignatureForm } from '../components/forms';
 import { Avatar, Button, ButtonLink, Cell, Confirm, Editable, Grid, JobNote, Origin, Paper } from '../components/parts';
+import { CardShare, SceneDialog } from '../components/share';
 import { handStyle } from '../look';
 import { go, href } from '../router';
 import { store, useJob } from '../store';
@@ -11,6 +13,7 @@ export function Profile({ persona }: { persona: Persona }) {
   const { profile, id } = persona;
   const job = useJob(`build:${id}`);
   const mine = persona.origin === 'mine';
+  const [sharing, setSharing] = useState(false);
   if (!profile) {
     return (
       <div className="head">
@@ -30,11 +33,40 @@ export function Profile({ persona }: { persona: Persona }) {
         <Item persona={persona} profile={profile} />
         <Traits profile={profile} change={change} />
       </div>
+      {sharing && persona.signature && <CardShare persona={persona} onClose={() => setSharing(false)} />}
+      {!mine && (
+        <div className="row">
+          <ButtonLink className="big" href={href('match', id)}>
+            {persona.name} 상대로 고르기
+          </ButtonLink>
+          {persona.origin === 'guest' && (
+            <Confirm
+              kind="line"
+              question="명단에서 빼도 지난 대결 기록은 남습니다."
+              yes="명단에서 빼기"
+              onYes={() => {
+                store.removePersona(id);
+                go('lobby');
+              }}
+            >
+              명단에서 빼기
+            </Confirm>
+          )}
+        </div>
+      )}
       {mine && (
         <div className="stack">
           <JobNote job={job} retry={() => void store.build(id)} dismiss={() => store.dismiss(`build:${id}`)} />
           <div className="row">
-            <ButtonLink href={href('train', id)}>더 훈련하기</ButtonLink>
+            {persona.signature && <ButtonLink href={href('match', id)}>대결하기</ButtonLink>}
+            {persona.signature && !sharing && (
+              <Button kind="line" onClick={() => setSharing(true)}>
+                선수 카드 보내기
+              </Button>
+            )}
+            <ButtonLink kind="line" href={href('train', id)}>
+              더 훈련하기
+            </ButtonLink>
             <Button kind="line" disabled={job?.running} onClick={() => void store.build(id)}>
               대화에서 다시 뽑기
             </Button>
@@ -89,7 +121,7 @@ function License({ persona, profile, change: allowed }: { persona: Persona; prof
         </Cell>
         <Cell label="그냥 못 넘어가는 것">{field('obsession', '그냥 못 넘어가는 것', 200)}</Cell>
         <Cell label="반박당하면">{field('rivalry', '반박당하면', 240)}</Cell>
-        <Cell label="주인">{field('relationship', '주인', 240)}</Cell>
+        {profile.relationship && <Cell label="주인">{field('relationship', '주인', 240)}</Cell>}
       </Grid>
       {allowed && (
         <div className="form-actions">
@@ -106,6 +138,7 @@ function Item({ persona, profile }: { persona: Persona; profile: PersonaProfile 
   const { signature, id } = persona;
   const mine = persona.origin === 'mine';
   const [editing, setEditing] = useState(false);
+  const [scene, setScene] = useState(false);
   const key = `item:${id}`;
   const job = useJob(key);
   const note = <JobNote job={job} retry={() => void store.remake(id)} dismiss={() => store.dismiss(key)} />;
@@ -134,12 +167,21 @@ function Item({ persona, profile }: { persona: Persona; profile: PersonaProfile 
               <Button kind="text" aria-pressed={editing} onClick={() => setEditing(!editing)}>
                 {editing ? '다 고쳤습니다' : '문구 고치기'}
               </Button>
+              <Button kind="text" onClick={() => setScene(true)}>
+                그림으로 내보내기
+              </Button>
             </div>
           )}
         </div>
       )}
+      {scene && <SignaturePicture card={{ id, name: persona.name, signature }} onClose={() => setScene(false)} />}
     </SignatureForm>
   );
+}
+
+function SignaturePicture({ card, onClose }: { card: Parameters<typeof signatureScene>[0]; onClose: () => void }) {
+  const [scene] = useState(() => signatureScene(card));
+  return <SceneDialog scene={scene} onClose={onClose} />;
 }
 
 function Traits({ profile, change }: { profile: PersonaProfile; change: Change }) {
@@ -194,7 +236,7 @@ function TraitItem({ trait, locked, change, last }: { trait: Trait; locked: bool
       </span>
       <p className="label">{trait.label}</p>
       <p>{trait.behavior}</p>
-      <p className="proof">근거: {trait.evidence}</p>
+      {trait.evidence && <p className="proof">근거: {trait.evidence}</p>}
       {change && (
         <div className="row">
           <Button kind="text" className="small" aria-label={`‘${trait.label}’ 고치기`} onClick={() => setDraft({ label: trait.label, behavior: trait.behavior })}>

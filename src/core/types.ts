@@ -44,6 +44,14 @@ export const ProvenanceSchema = z.object({
   costUsd: z.number().optional(),
 });
 export type Provenance = z.infer<typeof ProvenanceSchema>;
+export type Origin = Provenance['mode'];
+
+/** 누가 쓴 글인지 알리는 말. 화면과 내보낸 장면에 똑같이 적는다. */
+export const ORIGIN_NOTE: Record<Origin, string> = {
+  live: '실제 AI가 쓴 글입니다.',
+  mock: '미리 써 둔 문장을 조립한 시연입니다. AI가 쓴 글이 아닙니다.',
+  handmade: '제작진이 손으로 쓴 예시입니다. AI가 쓴 글이 아닙니다.',
+};
 
 /* ---------- 훈련 ---------- */
 

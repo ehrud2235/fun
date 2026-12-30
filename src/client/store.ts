@@ -9,7 +9,7 @@ import { newId } from '../core/random';
 import { ResultService } from '../core/ResultService';
 import { SAMPLES } from '../core/samples';
 import { josa } from '../core/text';
-import type { BattleEvent, BattleMode, BattleRecord, ChatLine, ChatMessage, EngineStatus, ErrorCode, FighterCard, Persona } from '../core/types';
+import type { Answer, BattleEvent, BattleMode, BattleRecord, ChatLine, ChatMessage, EngineStatus, ErrorCode, FighterCard, Persona, Reaction, Side, SurveyId } from '../core/types';
 import type { SaveService } from './SaveService';
 
 /** 화면을 옮겨 다녀도 이어지는 작업 */
@@ -139,6 +139,11 @@ export class AppStore {
     void this.save.put('personas', persona);
   }
 
+  /** 받은 카드를 상대 명단에 올린다. 같은 선수의 카드를 다시 받으면 새것으로 바꾼다. 내 AI 나 예시를 덮어쓰지는 않는다. */
+  enlist(card: FighterCard) {
+    if ((this.persona(card.id)?.origin ?? 'guest') === 'guest') this.keep(fromCard(card, 'guest'));
+  }
+
   update(id: string, change: (persona: Persona) => Partial<Persona>) {
     const persona = this.persona(id);
     if (!persona || persona.origin === 'sample') return;
@@ -259,7 +264,9 @@ export class AppStore {
 
   updateBattle(id: string, change: (battle: BattleRecord) => BattleRecord) {
     const battle = this.battle(id);
-    if (battle) this.record(change(battle));
+    if (!battle) return;
+    // 예시 경기는 반응을 남길 때 비로소 내 기록이 된다
+    this.record(change(this.state.battles.includes(battle) ? battle : { ...battle, startedAt: now() }));
   }
 
   /** 새 대결을 접수하고 바로 시작한다. 돌려주는 것은 대결 번호다. */
@@ -290,6 +297,18 @@ export class AppStore {
         if (!(error instanceof ModelError)) throw error;
       }
     });
+  }
+
+  stamp(id: string, key: string, reaction: Reaction) {
+    this.updateBattle(id, (b) => ResultService.react(b, key, reaction));
+  }
+
+  vote(id: string, side: Side) {
+    this.updateBattle(id, (b) => ResultService.vote(b, side));
+  }
+
+  survey(id: string, question: SurveyId, answer: Answer) {
+    this.updateBattle(id, (b) => ResultService.answer(b, question, answer));
   }
 
   stopBattle(id: string) {
