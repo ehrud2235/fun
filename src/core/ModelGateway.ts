@@ -93,14 +93,14 @@ export interface ModelReply<T> {
   unresolved: string | null;
 }
 
-/** 모델이 앞뒤에 말을 붙여도 JSON 만 꺼낸다 */
+/** 모델이 앞뒤에 말을 붙이거나 글 안에서 줄을 그냥 바꿔도 JSON 을 꺼낸다 */
 export function parseJson(output: unknown): unknown {
   if (typeof output !== 'string') return output;
   const fenced = output.match(/```(?:json)?\s*([\s\S]*?)```/);
   for (const candidate of [output, fenced?.[1], output.slice(output.indexOf('{'), output.lastIndexOf('}') + 1)]) {
     if (!candidate?.trim()) continue;
     try {
-      return JSON.parse(candidate);
+      return JSON.parse(candidate.replace(/[\n\r\t]+/g, ' '));
     } catch {
       // 다음 후보를 본다
     }
@@ -156,14 +156,15 @@ export class ModelGateway {
       usage.output += result.outputTokens ?? 0;
       usage.metered ||= result.inputTokens !== undefined;
 
-      const checked = call.schema.safeParse(parseJson(result.output));
+      const parsed = parseJson(result.output);
+      const checked = call.schema.safeParse(parsed);
       let problem: string | null;
       if (checked.success) {
         problem = call.review?.(checked.data) ?? null;
         best = { data: checked.data, model: result.model, problem };
         if (!problem) break;
       } else {
-        problem = `JSON 형식이 맞지 않습니다. ${z.prettifyError(checked.error).slice(0, 400)}`;
+        problem = parsed === undefined ? 'JSON으로 읽을 수 없다. 글 안의 큰따옴표는 \\" 로 적거나 작은따옴표로 바꿔라.' : `JSON 칸이 맞지 않는다. ${z.prettifyError(checked.error).slice(0, 400)}`;
       }
       const submitted = typeof result.output === 'string' ? result.output : JSON.stringify(result.output);
       messages = [

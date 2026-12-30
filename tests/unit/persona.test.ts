@@ -57,7 +57,7 @@ describe('PersonaService', () => {
     const provider = new ScriptedProvider(draft());
     const profile = await new PersonaService(new ModelGateway(provider)).profile(request);
     const sent = provider.requests[0]!.messages[0]!.content;
-    expect(sent).toContain('사과부터 한다: 문장 5개 중 4번 (signal: apology)');
+    expect(sent).toContain('사과부터 한다: 문장 5개에서 4번 (signal: apology)');
     expect(sent).toContain('존댓말은 유지해');
     expect(sent).toContain('AI (사용자가 좋아함): 죄송합니다만 그건 전쟁입니다.');
     for (const label of Object.values(TRAIT_CATEGORIES)) expect(provider.requests[0]!.system).toContain(label);

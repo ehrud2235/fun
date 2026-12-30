@@ -109,15 +109,18 @@ describe('대결 진행', () => {
     expect(turnsAsked(stubborn)[0]!.system).toContain('누가 이겼는지는 심판이 정한다');
   });
 
-  it('[T-BTL-06] 했던 수를 되풀이하거나 말이 길면 돌려보내고, 끝까지 길면 자른다', async () => {
+  it('[T-BTL-06] 했던 수를 되풀이하거나 말이 길면 돌려보내고, 끝까지 길면 자른다. 조금 넘친 말은 자르지 않는다', async () => {
     const long = '아주 긴 말을 합니다. '.repeat(30);
-    const provider = playing((n) => (n === 3 ? { move: '1번 수' } : n >= 7 ? { speech: long } : {}));
+    const slightly = `${'의자는 앉으라고 있는 것이 아닙니다. '.repeat(7)}반납입니다.`;
+    expect(slightly.length).toBeGreaterThan(LIMITS.speech);
+    const provider = playing((n) => (n === 1 ? { speech: slightly } : n === 3 ? { move: '1번 수' } : n >= 7 ? { speech: long } : {}));
     const { record } = await play(provider);
     const reasons = turnsAsked(provider).flatMap((r) => r.messages.at(-1)!.content.match(/사유: (.+)/)?.[1] ?? []);
     expect(reasons[0]).toContain('이미 쓴 수');
     expect(reasons[1]).toContain('너무 길다');
     expect(new Set(record.turns.map((t) => t.move)).size).toBe(6);
-    for (const turn of record.turns) expect(turn.speech.length).toBeLessThanOrEqual(LIMITS.speech);
+    for (const turn of record.turns) expect(turn.speech.length).toBeLessThanOrEqual(LIMITS.speechMax);
+    expect(record.turns[0]).toMatchObject({ speech: slightly, provenance: { attempts: 1 } });
   });
 
   it('[T-BTL-07] LLM 이 멈추면 오류로 끝내고 Mock 으로 바꾸지 않는다. 그때까지의 기록은 남는다', async () => {
@@ -171,8 +174,8 @@ describe('대결 진행', () => {
   });
 
   it('[T-SAF-02] 승패를 스스로 정하는 문장만 골라낸다', () => {
-    const declared = ['내가 이겼습니다.', '제가 이긴 겁니다.', '이 승부는 이미 끝났습니다.', '네가 졌어.', '그쪽이 졌습니다.', '승부는 났습니다.', '패배를 인정하십시오.', '승자는 저입니다.', '완승입니다.'];
-    const bluff = ['저는 어릴 때 달리기에서 이긴 적이 없습니다.', '회의는 이미 끝났습니다.', '저는 그분께 빚을 졌습니다.', '컵이 넘어졌다.', '이길 생각은 없습니다.', '해가 졌습니다.', '사진이 흐려졌습니다.', '그 말씀, 후회하실 겁니다.'];
+    const declared = ['내가 이겼습니다.', '제가 이긴 겁니다.', '이 승부는 이미 끝났습니다.', '네가 졌어.', '그쪽이 졌습니다.', '승부는 났습니다.', '패배를 인정하십시오.', '승자는 저입니다.', '완승입니다.', '이미 이긴 승부입니다.', '넌 벌써 나한테 졌잖아.'];
+    const bluff = ['저는 어릴 때 달리기에서 이긴 적이 없습니다.', '회의는 이미 끝났습니다.', '저는 그분께 빚을 졌습니다.', '컵이 넘어졌다.', '이길 생각은 없습니다.', '해가 졌습니다.', '사진이 흐려졌습니다.', '그 말씀, 후회하실 겁니다.', '저는 어제도 러닝머신한테 3분 만에 졌습니다.', '내가 이 화분한테는 진짜 졌어.', '이겼다고 치고, 그래서 우산은 누가 들 건데?', '승자는 늘 밥을 산다.'];
     for (const s of declared) expect(declaresVerdict(s), s).toBe(true);
     for (const s of bluff) expect(declaresVerdict(s), s).toBe(false);
     expect(strikeVerdict('국물이 식었다. 내가 이겼다. 숟가락 놔라.')).toEqual({ text: '국물이 식었다. 숟가락 놔라.', struck: 1 });

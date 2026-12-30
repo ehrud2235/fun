@@ -100,7 +100,7 @@ export const BattleModeEngine = {
   review(draft: TurnDraft, own: readonly Turn[]): string | null {
     const declared = sentences(`${draft.speech} ${draft.action}`).find(declaresVerdict);
     if (declared) return `승패는 심판이 정한다. 이 문장을 빼고 다시 써라: “${clip(declared, 80)}”`;
-    if (draft.speech.length > LIMITS.speech * 1.3) return `말이 ${draft.speech.length}자로 너무 길다. ${LIMITS.speech}자 안으로 줄여라.`;
+    if (draft.speech.length > LIMITS.speechMax) return `말이 ${draft.speech.length}자로 너무 길다. ${LIMITS.speech}자 안으로 줄여라.`;
     const said = own.find((t) => similarity(t.speech, draft.speech) >= 0.6 || t.move === draft.move);
     if (said) return `${said.round}라운드에서 이미 쓴 수(${said.move})와 거의 같다. 다른 수를 써라.`;
     const diagnosis = findDiagnosis(`${draft.speech} ${draft.action}`);
@@ -115,7 +115,7 @@ export const BattleModeEngine = {
     return {
       hook: clip(inert(draft.hook).replace(/^[‘“'"]|[’”'"]$/g, ''), 40),
       move: clip(inert(draft.move).replace(/[‘’“”'"]/g, ''), LIMITS.move),
-      speech: clip(inert(speech.text).replace(/^[“"]|[”"]$/g, ''), LIMITS.speech),
+      speech: clip(inert(speech.text).replace(/^[“"]|[”"]$/g, ''), LIMITS.speechMax),
       action: clip(inert(action.text).replace(/^\(|\)$/g, ''), LIMITS.action),
       struck: speech.struck + action.struck,
     };

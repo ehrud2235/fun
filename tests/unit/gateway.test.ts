@@ -22,6 +22,8 @@ describe('ModelGateway', () => {
     expect(reply.data).toEqual({ text: '안녕' });
     expect(reply.provenance).toMatchObject({ mode: 'live', provider: 'scripted', attempts: 1, inputTokens: 100, outputTokens: 20 });
     expect(parseJson('{"a":1')).toBeUndefined();
+    // 글 안에서 줄을 그냥 바꾼 JSON
+    expect(parseJson('{\n  "text": "첫 줄\n둘째 줄"\n}')).toEqual({ text: '첫 줄 둘째 줄' });
   });
 
   it('[T-LLM-02] 형식이 틀리면 이유를 붙여 한 번 더 묻고, 그래도 틀리면 오류를 낸다', async () => {
@@ -31,6 +33,10 @@ describe('ModelGateway', () => {
     expect(reply.provenance).toMatchObject({ attempts: 2, inputTokens: 200, outputTokens: 40 });
     expect(provider.requests[1]!.messages.at(-1)!.content).toContain('접수되지 않았다');
     expect(provider.requests[1]!.messages.at(-2)).toEqual({ role: 'assistant', content: '{"txt":"틀림"}' });
+
+    const quoted = new ScriptedProvider('{"text":"그건 "적당히"가 아니야"}', '{"text":"그건 ‘적당히’가 아니야"}');
+    expect((await new ModelGateway(quoted).run(call())).data.text).toBe('그건 ‘적당히’가 아니야');
+    expect(quoted.requests[1]!.messages.at(-1)!.content).toContain('큰따옴표');
 
     const broken = new ScriptedProvider('모르겠어요');
     await expect(new ModelGateway(broken).run(call())).rejects.toMatchObject({ code: 'invalid_output' });

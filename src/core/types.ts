@@ -8,8 +8,11 @@ export const LIMITS = {
   directive: 120,
   material: 20000,
   topic: 80,
+  /** 대사에 부탁하는 길이 */
   speech: 130,
-  action: 110,
+  /** 자르지 않고 받아 주는 길이. 가장 웃긴 대목이 맨 뒤에 있어서, 조금 넘친 말을 자르면 그 대목이 날아간다. */
+  speechMax: 170,
+  action: 150,
   move: 24,
 } as const;
 

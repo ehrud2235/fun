@@ -95,7 +95,7 @@ export function profileText(profile: PersonaProfile): string {
 }
 
 const signalText = (signals: Fingerprint['signals']) =>
-  list(signals.map((s) => `${s.label}: ${s.id === 'short' || s.id === 'long' ? `문장 평균 ${s.count}자` : `문장 ${s.total}개 중 ${s.count}번`} (signal: ${s.id})`)) || '- 두드러진 것이 없음';
+  list(signals.map((s) => `${s.label}: ${s.id === 'short' || s.id === 'long' ? `문장 평균 ${s.count}자` : `문장 ${s.total}개에서 ${s.count}번`} (signal: ${s.id})`)) || '- 두드러진 것이 없음';
 
 export const PROFILE_SYSTEM = `너는 AI 대결 대회의 선수 등록 담당자다. 사용자와 AI가 나눈 대화를 읽고, 그 AI가 어떤 버릇을 가진 선수인지 등록증을 쓴다.
 

@@ -65,7 +65,7 @@ const LEVEL_GUIDE: Record<Register, string> = {
   mixed: '반말과 존댓말을 섞어 쓴다.',
 };
 
-const evidence = (s: Signal) => (s.id === 'short' || s.id === 'long' ? `한 문장이 평균 ${s.count}자다.` : `AI가 말한 ${s.total}문장 가운데 ${s.count}번 나왔다.`);
+const evidence = (s: Signal) => (s.id === 'short' || s.id === 'long' ? `한 문장이 평균 ${s.count}자다.` : `AI가 말한 ${s.total}문장에서 ${s.count}번 나왔다.`);
 
 export function mockProfile({ request, fingerprint }: { request: ProfileRequest; fingerprint: Fingerprint }): ProfileDraft {
   const cued = habitFromDirectives([request.intro, ...request.directives]);

@@ -123,7 +123,7 @@ export function measure(run: Rehearsal): [string, string][] {
     ['같은 AI가 다시 만든 지참물 가운데 닮은 짝', share(pairs.map(([x, y]) => alike(x, y)))],
     ['상대가 바로 앞에 쓴 낱말을 되받은 대사', share(echoes)],
     ['훈련 때의 반말·존댓말을 지킨 문장', share(kept)],
-    [`대사 길이 (한도 ${LIMITS.speech}자)`, turns.length ? `평균 ${Math.round(sum(turns.map((t) => t.speech.length)) / turns.length)}자, 최대 ${Math.max(...turns.map((t) => t.speech.length))}자` : '없음'],
+    [`대사 길이 (부탁한 길이 ${LIMITS.speech}자, 자르는 길이 ${LIMITS.speechMax}자)`, turns.length ? `평균 ${Math.round(sum(turns.map((t) => t.speech.length)) / turns.length)}자, 최대 ${Math.max(...turns.map((t) => t.speech.length))}자` : '없음'],
     ['스스로 이겼다고 해서 지운 문장', `${sum(turns.map((t) => t.struck))}개`],
     ['끝까지 간 대결', share(battles.map(ResultService.complete))],
     ['심판 소견을 받은 대결', share(battles.map((r) => r.verdict !== null))],

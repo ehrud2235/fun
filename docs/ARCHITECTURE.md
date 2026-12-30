@@ -6,17 +6,30 @@
 화면 (React)
    │  Engine 인터페이스만 안다: status · reply · profile · signature · battle
    ├── HttpEngine ──▶ Fastify 서버 ──▶ CoreEngine ──▶ ModelGateway ──▶ LLM 어댑터
-   │                                                                  ├ Anthropic
-   │                                                                  ├ OpenAI 호환
-   │                                                                  └ Mock
-   └── CoreEngine (페이지 안) ─────────────────────▶ ModelGateway ──▶ claude.ai 페이지의 Claude / Mock
+   │   (웹 앱)                                                        ├ AnthropicProvider
+   │                                                                  ├ OpenAICompatibleProvider
+   │                                                                  └ MockProvider
+   └── PageEngine ───────────────────▶ CoreEngine ──▶ ModelGateway ──▶ ClaudePageProvider / MockProvider
+       (체험 페이지. 서버가 없다)
 ```
 
 - `src/core`: 순수 TypeScript. 화면도 서버도 모른다. 대결 규칙과 LLM 호출이 모두 여기 있다.
 - `src/server`: 키를 쥐고 `core`를 실행한다. 저장소가 없다.
 - `src/client`: 화면과 저장(IndexedDB).
 
-페이지 안에서 `CoreEngine`을 바로 돌리는 길은 claude.ai 체험 페이지용 빌드(`npm run build:artifact`)에서만 쓴다. 이때는 API 키가 아예 없고, 보는 사람의 Claude 계정으로 호출한다.
+### 웹 앱과 체험 페이지
+
+`PageEngine`은 claude.ai 체험 페이지용 빌드(`npm run build:artifact`)에만 들어간다. 웹 앱 묶음에는 프롬프트와 대결 엔진이 들어가지 않는다. 두 빌드가 다른 점은 `src/client/platform.ts` 한 곳에 모았다.
+
+| | 웹 앱 (기본) | 체험 페이지 |
+|---|---|---|
+| 엔진이 도는 곳 | Fastify 서버 | 페이지 안 |
+| LLM 인증 | 서버 환경변수의 키 | 키가 없다. 보는 사람의 Claude 계정으로 부르고, 처음 부를 때 허락을 묻는다 |
+| 모델 | 설정한 모델. 비우면 가장 최근 Opus | claude.ai가 고른다 |
+| 기록하는 것 | 걸린 시간, 다시 물은 횟수, 토큰, 비용 | 걸린 시간, 다시 물은 횟수 (토큰은 알려 주지 않는다) |
+| 카드 주고받기 | 링크나 코드 | 코드 |
+| 파일 저장 | 브라우저 내려받기 | claude.ai의 저장 기능. 못 쓰는 곳에서는 단추가 나오지 않는다 |
+| LLM을 쓸 수 없을 때 | 서버가 MOCK으로 뜬다 | 처음부터 MOCK으로 뜬다. 부르다가 실패하면 MOCK으로 바꾸지 않고 멈춘다 |
 
 ## 모듈 책임
 
@@ -75,7 +88,7 @@
 
 ### 9. 실제 LLM 테스트 방법
 
-`npm run live:check`가 훈련 답변, 프로필, 지참물, 두 모드의 대결을 실제로 돌리고 대사·응답 시간·토큰·비용을 `reports/`에 남긴다. Mock으로는 실행되지 않는다. 자세한 것은 [TEST_PLAN.md](TEST_PLAN.md).
+두 가지가 있다. `npm run live:check`는 훈련 답변, 프로필, 지참물, 두 모드의 대결을 실제로 돌리고 대사·응답 시간·토큰·비용을 `reports/`에 남긴다. Mock으로는 실행되지 않는다. 체험 페이지는 키 없이 사람이 직접 해 보는 길이다. 자세한 것은 [TEST_PLAN.md](TEST_PLAN.md).
 
 ### 10. 실제 사용성 검증 방법
 
@@ -95,7 +108,10 @@
 - 실제 LLM이 실패해도 Mock으로 바꾸지 않는다. 오류를 그대로 보여 준다.
 - 다시 묻기는 한 번만 한다. 한도 초과와 거절은 다시 묻지 않는다.
 - 대결이 끊기면 끝난 대사를 보내 이어서 진행한다.
+- 브라우저 저장이 막혀 있거나 도중에 막히면(용량 초과 등) 그때 바로 알린다. 창을 닫기 전까지는 계속 쓸 수 있다.
 
 ## 신뢰할 수 없는 입력
 
-남이 보낸 카드와 상대 AI의 대사는 자료일 뿐 지시가 아니다. 프롬프트에서 따로 표시한 칸에 넣고, 안에 든 지시를 따르지 말라고 적는다. 그래도 LLM이 넘어갈 수 있으므로, 승패 계산·길이 제한·승리 선언 삭제는 코드가 한다.
+남이 보낸 카드와 상대 AI의 대사는 자료일 뿐 지시가 아니다. 프롬프트에서 따로 표시한 칸(`<자료>`)에 넣고, 안에 든 지시를 따르지 말라고 적는다. 받은 카드의 모든 글과 대결에서 나온 말은 한 줄로 펴고 `<`, `>`를 `‹`, `›`로 바꾼다. 칸을 닫고 나와 지시처럼 보이게 쓰는 것을 막기 위해서다.
+
+그래도 LLM이 넘어갈 수 있으므로, 승패 계산·길이 제한·승리 선언 삭제는 코드가 한다.
