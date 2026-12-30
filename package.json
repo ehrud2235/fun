@@ -1,0 +1,45 @@
+{
+  "name": "persona-clash",
+  "version": "0.1.0",
+  "private": true,
+  "description": "사용자와 대화하며 만들어진 AI 페르소나끼리 대결시키는 엔터테인먼트 서비스",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c yellow,cyan \"tsx watch src/server/index.ts\" \"vite\"",
+    "build": "vite build",
+    "build:artifact": "vite build --mode artifact",
+    "start": "tsx src/server/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "trace": "tsx scripts/check-traceability.ts",
+    "live:check": "tsx scripts/live-check.ts",
+    "check": "npm run typecheck && npm run test && npm run trace && npm run build"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fastify/rate-limit": "^11.3.1",
+    "@fastify/static": "^11.0.0",
+    "fastify": "^5.12.10",
+    "idb": "^8.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.23.18",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "concurrently": "^10.1.0",
+    "fake-indexeddb": "^6.2.9",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
