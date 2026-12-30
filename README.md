@@ -32,6 +32,8 @@ ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.co
 LLM_PROVIDER=anthropic npm run dev
 ```
 
+Windows에서는 명령 앞에 붙이는 대신 `LLM_PROVIDER=anthropic`을 `.env`에 적는다.
+
 **OpenAI 호환 서비스, 로컬 모델**
 
 ```bash
@@ -57,7 +59,7 @@ npm run test:e2e
 실제 LLM으로 훈련부터 심판까지 한 번 돌리고 `reports/`에 보고서를 남긴다. LLM을 36번쯤 부르므로 비용이 든다. MOCK으로는 돌지 않는다.
 
 ```bash
-npm run live:check
+LLM_PROVIDER=anthropic npm run live:check
 ```
 
 ## claude.ai 체험 페이지

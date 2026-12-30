@@ -51,7 +51,7 @@ describe('사람의 반응', () => {
     expect(all.handmade).toMatchObject({ battles: 1, reactions: { laugh: 0 }, votes: { total: 0 } });
   });
 
-  it('[T-RES-03] 평가 파일에는 이름, 주제, 대사가 들어가지 않는다', () => {
+  it('[T-RES-03] 평가 파일에는 이름, 주제, 대사가 들어가지 않고, 다시 붙은 짝은 번호로 알 수 있다', () => {
     const { react, evaluation } = ResultService;
     const record = react(react(written('live', 'l1'), 'item-a', 'share'), show.turns[2]!.id, 'laugh');
     const file = JSON.stringify(evaluation([record]));
@@ -65,6 +65,10 @@ describe('사람의 반응', () => {
       ],
     });
     for (const text of [record.topic, record.a.name, record.b.name, record.items.a!.name, ...record.turns.flatMap((t) => [t.speech, t.action, t.move])]) expect(file).not.toContain(text);
+
+    const swapped = { ...record, id: 'l2', a: record.b, b: record.a };
+    const others = { ...record, id: 'l3', b: SAMPLES.find((s) => ![record.a.id, record.b.id].includes(s.id))! };
+    expect(evaluation([record, swapped, others]).battles.map((b) => b.pair)).toEqual([1, 1, 2]);
   });
 });
 

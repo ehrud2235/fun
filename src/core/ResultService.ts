@@ -198,11 +198,19 @@ export const ResultService = {
 
   /** 평가 파일에 넣을 것. 이름, 주제, 대사는 넣지 않는다. */
   evaluation(battles: readonly BattleRecord[]) {
+    // 같은 두 선수가 다시 붙었는지 이름 없이 알 수 있게, 짝마다 번호를 붙인다
+    const pairs: string[] = [];
+    const pairOf = ({ a, b }: BattleRecord) => {
+      const key = [a.id, b.id].sort().join('|');
+      if (!pairs.includes(key)) pairs.push(key);
+      return pairs.indexOf(key) + 1;
+    };
     return {
       service: 'PERSONA CLASH',
       note: '사람이 남긴 반응입니다. origin 이 live 인 것만 실제 AI 대결에 대한 평가입니다.',
       summary: ResultService.report(battles),
       battles: battles.map((record) => ({
+        pair: pairOf(record),
         origin: ResultService.origin(record) ?? null,
         models: [...new Set(record.turns.map((t) => t.provenance.model))],
         waits: ResultService.provenances(record).map((p) => ({ seconds: Math.round(p.latencyMs / 100) / 10, attempts: p.attempts })),
